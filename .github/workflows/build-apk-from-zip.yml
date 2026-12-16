@@ -37,9 +37,14 @@ jobs:
         env:
           CINEPULSE_API_KEY: ${{ secrets.CINEPULSE_API_KEY }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        shell: bash
         run: |
-          printf 'CINEPULSE_API_KEY="%s"\nTMDB_API_KEY="%s"\n' "$CINEPULSE_API_KEY" "$TMDB_API_KEY" > .env
-          printf 'CINEPULSE_API_KEY=""\nTMDB_API_KEY=""\n' > .env.example
+          CINEPULSE_VALUE="${CINEPULSE_API_KEY:-DEFAULT_API_KEY}"
+          TMDB_VALUE="${TMDB_API_KEY:-DEFAULT_API_KEY}"
+          printf 'CINEPULSE_API_KEY=%s\nTMDB_API_KEY=%s\n' "$CINEPULSE_VALUE" "$TMDB_VALUE" > .env
+          printf 'CINEPULSE_API_KEY=DEFAULT_API_KEY\nTMDB_API_KEY=DEFAULT_API_KEY\n' > .env.example
+          grep -q '^CINEPULSE_API_KEY=.' .env
+          grep -q '^TMDB_API_KEY=.' .env
 
       - name: Create local debug signing key
         run: |
