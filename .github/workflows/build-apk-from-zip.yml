@@ -38,8 +38,8 @@ jobs:
           CINEPULSE_API_KEY: ${{ secrets.CINEPULSE_API_KEY }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: |
-          printf 'CINEPULSE_API_KEY=%s\nTMDB_API_KEY=%s\n' "$CINEPULSE_API_KEY" "$TMDB_API_KEY" > .env
-          printf 'CINEPULSE_API_KEY=\nTMDB_API_KEY=\n' > .env.example
+          printf 'CINEPULSE_API_KEY="%s"\nTMDB_API_KEY="%s"\n' "$CINEPULSE_API_KEY" "$TMDB_API_KEY" > .env
+          printf 'CINEPULSE_API_KEY=""\nTMDB_API_KEY=""\n' > .env.example
 
       - name: Create local debug signing key
         run: |
