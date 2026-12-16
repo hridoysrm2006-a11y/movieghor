@@ -391,6 +391,7 @@ fun MgStreamingAppShell(container: AppContainer) {
                         autoPlayNextEnabled = appSettings.autoPlayNextEpisode,
                         defaultPlaybackSpeed = appSettings.preferredPlaybackSpeed,
                         subtitlesEnabled = appSettings.subtitlesEnabled,
+                        vidriftServerEnabled = appSettings.vidriftServerEnabled,
                         onSaveProgress = { ep, pos, dur ->
                             CoroutineScope(Dispatchers.IO).launch {
                                 container.streamingRepository.savePlaybackProgress(payload.content, ep, pos, dur)
