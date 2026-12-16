@@ -1,0 +1,6 @@
+{
+  "name": "M.G STREAMING",
+  "description": "Premium dark cinematic streaming app for movies, series, and anime with Media3 ExoPlayer, TMDB, and AniList.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
