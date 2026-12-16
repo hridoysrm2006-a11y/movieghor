@@ -104,10 +104,8 @@ fun HomeScreen(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 MgBrandHeader(
                     unreadNotifications = unreadCount,
-                    avatarUrl = currentUser?.avatarUrl,
                     onSearchClick = onSearchClick,
                     onNotificationsClick = onNotificationsClick,
-                    onProfileClick = onProfileClick,
                     modifier = Modifier.padding(horizontal = 0.dp)
                 )
             }
