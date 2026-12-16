@@ -256,7 +256,13 @@ fun PlayerScreen(
                                     setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
                                     setBackgroundColor(android.graphics.Color.BLACK)
                                     settings.javaScriptEnabled = true
+                                    // Hide the Android WebView marker so VidRift serves its regular browser player.
+                                    settings.userAgentString = settings.userAgentString
+                                        .replace("; wv", "")
+                                        .replace("Version/4.0 ", "")
                                     settings.domStorageEnabled = true
+                                    settings.useWideViewPort = true
+                                    settings.loadWithOverviewMode = true
                                     settings.databaseEnabled = true
                                     settings.loadsImagesAutomatically = true
                                     settings.mediaPlaybackRequiresUserGesture = false
