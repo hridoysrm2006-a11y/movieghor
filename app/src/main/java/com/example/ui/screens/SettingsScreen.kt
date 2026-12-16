@@ -19,8 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.outlined.Pending
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,18 +29,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.components.GlassFilterChip
 import com.example.ui.components.MgAtmosphericBackground
 import com.example.ui.components.mgGlassSurface
-import com.example.ui.theme.MgGlassBorder
 import com.example.ui.theme.MgNeonRed
-import com.example.ui.theme.MgSuccessGreen
 import com.example.ui.theme.MgSurfaceCard
-import com.example.ui.theme.MgSurfaceGlass
 import com.example.ui.theme.MgTextPrimary
 import com.example.ui.theme.MgTextSecondary
 import com.example.ui.viewmodel.AccountViewModel
@@ -53,7 +47,6 @@ fun SettingsScreen(
     onBackClick: () -> Unit
 ) {
     val settings by viewModel.appSettings.collectAsStateWithLifecycle()
-    val status = viewModel.configStatus
 
     MgAtmosphericBackground {
         Column(
@@ -130,37 +123,7 @@ fun SettingsScreen(
                 }
             }
 
-            // Frosted Glass Backend & API Integration Status
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .mgGlassSurface(shape = RoundedCornerShape(20.dp))
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text("Streaming & Metadata APIs", style = MaterialTheme.typography.titleMedium, color = MgTextPrimary)
-                IntegrationStatusRow(
-                    name = "CinePulse Unified Movie API",
-                    configured = status.cinePulseConfigured,
-                    detail = if (status.cinePulseConfigured) "Connected · Movies, Series, Anime & Streams" else "Set CINEPULSE_API_KEY in local .env"
-                )
-                IntegrationStatusRow(
-                    name = "TMDB Movies & Series API",
-                    configured = status.tmdbConfigured,
-                    detail = if (status.tmdbConfigured) "Connected via Secrets" else "Set TMDB_API_KEY in Secrets"
-                )
-                IntegrationStatusRow(
-                    name = "AniList GraphQL Anime API",
-                    configured = status.aniListAvailable,
-                    detail = "Live (no API key required)"
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "Package: com.mg.streaming • Engine: AndroidX Media3 ExoPlayer",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MgTextSecondary
-                )
-            }
+
         }
     }
 }
@@ -188,25 +151,3 @@ private fun SettingToggleRow(
     }
 }
 
-@Composable
-private fun IntegrationStatusRow(
-    name: String,
-    configured: Boolean,
-    detail: String
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Icon(
-            imageVector = if (configured) Icons.Default.CheckCircle else Icons.Outlined.Pending,
-            contentDescription = null,
-            tint = if (configured) MgSuccessGreen else MgNeonRed
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.titleSmall, color = MgTextPrimary)
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = MgTextSecondary)
-        }
-    }
-}
