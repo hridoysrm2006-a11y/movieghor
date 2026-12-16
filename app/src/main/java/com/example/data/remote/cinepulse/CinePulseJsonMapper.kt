@@ -20,7 +20,8 @@ object CinePulseJsonMapper {
     }
 
     fun streams(json: String, contentId: String, episodeId: String? = null): List<VideoSource> {
-        val root = runCatching { JSONObject(json) }.getOrNull() ?: return emptyList()
+        val root = runCatching { JSONTokener(json).nextValue() }.getOrNull() ?: return emptyList()
+        if (root !is JSONObject && root !is JSONArray) return emptyList()
         val objects = mutableListOf<JSONObject>()
         collectObjects(root, objects)
         return objects.mapNotNullIndexed { index, obj ->

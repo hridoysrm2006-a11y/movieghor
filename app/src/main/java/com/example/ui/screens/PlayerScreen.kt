@@ -38,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -106,13 +107,19 @@ fun PlayerScreen(
             ?: content.videoSources.firstOrNull()
     }
 
+    // Keep callbacks in the long-lived player controller synchronized with the latest Compose state.
+    val currentEpisodeForCallbacks by rememberUpdatedState(currentEpisode)
+    val nextEpisodeForCallbacks by rememberUpdatedState(nextEpisode)
+    val autoPlayNextEnabledForCallbacks by rememberUpdatedState(autoPlayNextEnabled)
+    val saveProgressForCallbacks by rememberUpdatedState(onSaveProgress)
+
     val controller = remember {
         MgPlayerController(
             context = context,
             scope = scope,
-            onProgressTick = { pos, dur -> onSaveProgress(currentEpisode, pos, dur) },
+            onProgressTick = { pos, dur -> saveProgressForCallbacks(currentEpisodeForCallbacks, pos, dur) },
             onVideoEnded = {
-                if (autoPlayNextEnabled && nextEpisode != null) {
+                if (autoPlayNextEnabledForCallbacks && nextEpisodeForCallbacks != null) {
                     autoPlayCountdown = 5
                 }
             }
