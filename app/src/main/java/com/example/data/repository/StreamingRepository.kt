@@ -437,7 +437,10 @@ class StreamingRepository(
                 val detailed = detailBody?.let { CinePulseJsonMapper.mediaList(it, contentType).firstOrNull() } ?: cached
                     ?: return@coroutineScope null
                 val streams = if (contentType == ContentType.MOVIE) {
-                    fetchCinePulseSources(title, detailed.id, 1, 1)
+                    fetchCinePulseSources(
+                        title, detailed.id, 1, 1,
+                        providerId = detailed.id.removePrefix("cinepulse_")
+                    )
                 } else emptyList()
                 val updated = detailed.copy(videoSources = streams)
                 if (contentType == ContentType.MOVIE) {
@@ -712,11 +715,14 @@ class StreamingRepository(
         contentId: String,
         seasonNumber: Int,
         episodeNumber: Int,
-        episodeId: String? = null
-    ) = if (!ApiConfig.isCinePulseConfigured || title.isBlank()) {
+        episodeId: String? = null,
+        providerId: String? = null
+    ) = if (!ApiConfig.isCinePulseConfigured || (title.isBlank() && providerId.isNullOrBlank())) {
         emptyList()
     } else {
-        runCatching {
+        // Some CinePulse catalogs resolve streams more reliably by their own subject ID
+        // than by a display title (which may differ from TMDB/localized titles).
+        val byTitle = if (title.isNotBlank()) runCatching {
             val json = cinePulseApi.stream(
                 ApiConfig.cinePulseApiKey,
                 title = title,
@@ -724,7 +730,21 @@ class StreamingRepository(
                 episode = episodeNumber
             ).string()
             CinePulseJsonMapper.streams(json, contentId, episodeId)
-        }.getOrElse { emptyList() }
+        }.getOrDefault(emptyList()) else emptyList()
+
+        if (byTitle.isNotEmpty() || providerId.isNullOrBlank()) {
+            byTitle
+        } else {
+            runCatching {
+                val json = cinePulseApi.stream(
+                    ApiConfig.cinePulseApiKey,
+                    id = providerId,
+                    season = seasonNumber,
+                    episode = episodeNumber
+                ).string()
+                CinePulseJsonMapper.streams(json, contentId, episodeId)
+            }.getOrDefault(emptyList())
+        }
     }
 
     private suspend fun loadTmdbSeasonEpisodes(
