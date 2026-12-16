@@ -9,6 +9,7 @@ import com.example.data.remote.tmdb.TmdbApiService
 import com.example.data.remote.cinepulse.CinePulseApiService
 import com.example.data.repository.AuthRepository
 import com.example.data.repository.StreamingRepository
+import com.example.download.DownloadRepository
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import okhttp3.OkHttpClient
@@ -72,6 +73,7 @@ class AppContainer(application: Application) {
 
 
 
+    val downloads: DownloadRepository = DownloadRepository(application)
     val database: MgDatabase = MgDatabase.getInstance(application)
     val preferencesManager: PreferencesManager = PreferencesManager(application)
 
