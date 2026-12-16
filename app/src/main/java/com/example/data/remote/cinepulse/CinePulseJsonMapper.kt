@@ -9,54 +9,78 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
 
-/** Tolerant JSON reader supporting common response wrappers and field aliases. */
+/** Defensive parser for provider-owned response envelopes and stream metadata. */
 object CinePulseJsonMapper {
     fun mediaList(json: String, forcedType: ContentType? = null): List<MediaContent> {
-        val root = runCatching { JSONTokener(json).nextValue() }.getOrNull() ?: return emptyList()
-        if (root !is JSONObject && root !is JSONArray) return emptyList()
+        val root = parseRoot(json) ?: return emptyList()
         val out = mutableListOf<MediaContent>()
         walk(root, "", out, forcedType)
         return out.distinctBy { it.id }
     }
 
+    /**
+     * Extracts direct playable URLs and preserves inherited HTTP headers.
+     * Providers commonly put headers at the response root, a data object, or
+     * an individual stream object; all three levels are merged here.
+     */
     fun streams(json: String, contentId: String, episodeId: String? = null): List<VideoSource> {
-        val root = runCatching { JSONTokener(json).nextValue() }.getOrNull() ?: return emptyList()
-        if (root !is JSONObject && root !is JSONArray) return emptyList()
-        val objects = mutableListOf<JSONObject>()
-        collectObjects(root, objects)
-        val rootHeaders = (root as? JSONObject)?.let(::readHeaders).orEmpty()
-        return objects.mapNotNullIndexed { index, obj ->
-            val url = firstString(obj, "url", "streamUrl", "stream_url", "playUrl", "play_url", "file", "src", "link")
-                ?: return@mapNotNullIndexed null
-            if (!url.startsWith("http", true)) return@mapNotNullIndexed null
+        val root = parseRoot(json) ?: return emptyList()
+        val candidates = mutableListOf<Pair<JSONObject, Map<String, String>>>()
+        collectStreamObjects(root, emptyMap(), candidates)
+
+        return candidates.mapNotNullIndexed { index, (obj, inheritedHeaders) ->
+            val url = firstString(
+                obj, "url", "streamUrl", "stream_url", "playUrl", "play_url",
+                "playbackUrl", "playback_url", "file", "src", "link", "uri"
+            )?.trim() ?: return@mapNotNullIndexed null
+            if (!url.startsWith("https://", true) && !url.startsWith("http://", true)) {
+                return@mapNotNullIndexed null
+            }
+
+            val mime = firstString(obj, "mimeType", "mime_type", "contentType", "format", "type")
+                ?.lowercase().orEmpty()
+            val path = url.substringBefore('?').substringBefore('#').lowercase()
             val protocol = when {
-                url.contains(".m3u8", true) -> StreamProtocol.HLS
-                url.contains(".mpd", true) -> StreamProtocol.DASH
+                path.endsWith(".m3u8") || "mpegurl" in mime || "hls" in mime -> StreamProtocol.HLS
+                path.endsWith(".mpd") || "dash" in mime || "dash+xml" in mime -> StreamProtocol.DASH
                 else -> StreamProtocol.MP4
             }
+            val headers = linkedMapOf<String, String>().apply {
+                putAll(inheritedHeaders)
+                putAll(readHeaders(obj))
+            }.filterValues { it.isNotBlank() }
+
             VideoSource(
-                id = firstString(obj, "id", "streamId", "stream_id") ?: "cinepulse_${index}_$contentId",
+                id = firstString(obj, "id", "streamId", "stream_id", "sourceId", "source_id")
+                    ?: "cinepulse_${index}_$contentId",
                 contentId = contentId,
                 episodeId = episodeId,
                 streamUrl = url,
                 protocol = protocol,
-                qualityLabel = firstString(obj, "quality", "label", "resolution") ?: "Auto",
+                qualityLabel = firstString(obj, "quality", "label", "resolution", "definition") ?: "Auto",
                 language = firstString(obj, "language", "lang", "audio") ?: "en",
-                isDefault = obj.optBoolean("default", obj.optBoolean("isDefault", index == 0))
+                isDefault = obj.optBoolean("default", obj.optBoolean("isDefault", index == 0)),
+                requestHeaders = headers
             )
         }.distinctBy { it.streamUrl }
+    }
+
+    private fun parseRoot(json: String): Any? {
+        val root = runCatching { JSONTokener(json).nextValue() }.getOrNull()
+        return root?.takeIf { it is JSONObject || it is JSONArray }
     }
 
     private fun walk(value: Any?, parentKey: String, out: MutableList<MediaContent>, forcedType: ContentType?) {
         when (value) {
             is JSONObject -> {
-                val item = toMedia(value, parentKey, forcedType)
-                if (item != null) out += item
+                toMedia(value, parentKey, forcedType)?.let(out::add)
                 val keys = value.keys()
                 while (keys.hasNext()) {
                     val key = keys.next()
                     val child = value.opt(key)
-                    if (child is JSONObject || child is JSONArray) walk(child, key, out, forcedType ?: typeFrom(key))
+                    if (child is JSONObject || child is JSONArray) {
+                        walk(child, key, out, forcedType ?: typeFrom(key))
+                    }
                 }
             }
             is JSONArray -> for (i in 0 until value.length()) walk(value.opt(i), parentKey, out, forcedType)
@@ -85,6 +109,35 @@ object CinePulseJsonMapper {
             genres = genres, contentType = type, origin = DataSourceOrigin.CINEPULSE,
             episodesCount = episodes, status = firstString(o, "status")
         )
+    }
+
+    private fun collectStreamObjects(
+        value: Any?,
+        inheritedHeaders: Map<String, String>,
+        out: MutableList<Pair<JSONObject, Map<String, String>>>
+    ) {
+        when (value) {
+            is JSONObject -> {
+                val mergedHeaders = linkedMapOf<String, String>().apply {
+                    putAll(inheritedHeaders)
+                    putAll(readHeaders(value))
+                }
+                if (firstString(
+                        value, "url", "streamUrl", "stream_url", "playUrl", "play_url",
+                        "playbackUrl", "playback_url", "file", "src", "link", "uri"
+                    ) != null
+                ) {
+                    out += value to mergedHeaders
+                }
+                val keys = value.keys()
+                while (keys.hasNext()) {
+                    collectStreamObjects(value.opt(keys.next()), mergedHeaders, out)
+                }
+            }
+            is JSONArray -> for (i in 0 until value.length()) {
+                collectStreamObjects(value.opt(i), inheritedHeaders, out)
+            }
+        }
     }
 
     private fun readHeaders(o: JSONObject): Map<String, String> {
@@ -143,17 +196,6 @@ object CinePulseJsonMapper {
 
     private fun firstNumber(o: JSONObject, vararg keys: String): Double? = keys.firstNotNullOfOrNull { key ->
         when (val v = o.opt(key)) { is Number -> v.toDouble(); is String -> v.toDoubleOrNull(); else -> null }
-    }
-
-    private fun collectObjects(value: Any?, out: MutableList<JSONObject>) {
-        when (value) {
-            is JSONObject -> {
-                out += value
-                val keys = value.keys()
-                while (keys.hasNext()) collectObjects(value.opt(keys.next()), out)
-            }
-            is JSONArray -> for (i in 0 until value.length()) collectObjects(value.opt(i), out)
-        }
     }
 
     private inline fun <T, R : Any> Iterable<T>.mapNotNullIndexed(transform: (Int, T) -> R?): List<R> {
