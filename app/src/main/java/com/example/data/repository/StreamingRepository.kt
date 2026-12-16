@@ -670,7 +670,28 @@ class StreamingRepository(
 
     suspend fun submitRating(contentId: String, score: Double): Boolean = false
 
-    suspend fun refreshNotifications() = Unit
+    suspend fun refreshNotifications() {
+        if (!ApiConfig.isCinePulseConfigured) return
+
+        val updates = runCatching { loadCinePulseUpdates() }.getOrElse { emptyList() }
+        if (updates.isEmpty()) return
+
+        val existingById = dao.observeNotifications().first().associateBy { it.id }
+        val refreshedAt = System.currentTimeMillis().toString()
+        val notifications = updates.take(50).map { media ->
+            val id = "cinepulse_update_${media.id}"
+            LocalNotificationEntity(
+                id = id,
+                title = "New ${media.contentType.label}",
+                body = "${media.title} is now available.",
+                createdAt = refreshedAt,
+                isRead = existingById[id]?.isRead ?: false,
+                targetContentId = media.id,
+                targetContentType = media.contentType.name
+            )
+        }
+        dao.upsertNotifications(notifications)
+    }
 
     suspend fun markNotificationRead(id: String) {
         dao.markNotificationRead(id)

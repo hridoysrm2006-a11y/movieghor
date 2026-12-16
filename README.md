@@ -10,7 +10,11 @@ Android streaming app for movies, series and anime, built with Kotlin and Jetpac
 4. Add valid API keys to `.env`:
    - `CINEPULSE_API_KEY`
    - `TMDB_API_KEY` (optional fallback catalog)
-5. Run the `app` configuration on an emulator or Android device.
+5. Generate the local debug signing key once from the project root:
+   ```bash
+   keytool -genkeypair -noprompt -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+   ```
+6. Run the `app` configuration on an emulator or Android device.
 
 The app can show AniList anime catalog data without a TMDB key. CinePulse is used as the primary catalog and stream provider when a valid CinePulse key is configured.
 

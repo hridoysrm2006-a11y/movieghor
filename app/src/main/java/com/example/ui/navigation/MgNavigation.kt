@@ -428,10 +428,15 @@ fun MgStreamingAppShell(container: AppContainer) {
                         val cid = notif.targetContentId
                         val type = notif.targetContentType
                         if (cid != null && type != null) {
+                            val origin = when {
+                                cid.startsWith("cinepulse_") -> DataSourceOrigin.CINEPULSE
+                                type == ContentType.ANIME -> DataSourceOrigin.ANILIST
+                                else -> DataSourceOrigin.TMDB
+                            }
                             if (type == ContentType.MOVIE) {
-                                navController.navigate(MovieDetailRoute(cid, DataSourceOrigin.TMDB.name))
+                                navController.navigate(MovieDetailRoute(cid, origin.name))
                             } else {
-                                navController.navigate(SeriesAnimeDetailRoute(cid, type.name, if (type == ContentType.ANIME) DataSourceOrigin.ANILIST.name else DataSourceOrigin.TMDB.name))
+                                navController.navigate(SeriesAnimeDetailRoute(cid, type.name, origin.name))
                             }
                         }
                     }
