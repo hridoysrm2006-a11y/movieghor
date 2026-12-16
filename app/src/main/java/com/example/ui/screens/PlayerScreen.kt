@@ -215,7 +215,13 @@ fun PlayerScreen(
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
-                    // Honest empty stream state when no playable source URL is configured
+                    // Show release status for upcoming titles; otherwise show the normal missing-stream state.
+                    val releaseStatus = content.status.orEmpty().trim().lowercase()
+                    val isNotReleased = releaseStatus.contains("upcoming") ||
+                        releaseStatus.contains("not released") ||
+                        releaseStatus.contains("in production") ||
+                        releaseStatus.contains("post production") ||
+                        releaseStatus == "planned"
                     Box(modifier = Modifier.fillMaxSize()) {
                         AsyncImage(
                             model = currentEpisode?.thumbnailUrl ?: content.backdropUrl ?: content.posterUrl,
@@ -241,13 +247,13 @@ fun PlayerScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "Authorized Stream Not Configured",
+                                text = if (isNotReleased) "Not Released" else "Authorized Stream Not Configured",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MgTextPrimary
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "No playable stream URL is configured for ${content.title}. Add a legal HLS (.m3u8), DASH (.mpd), or MP4 stream source to enable playback.",
+                                text = if (isNotReleased) "This title has not been released yet. Please check back after its release." else "No playable stream URL is configured for ${content.title}. Add a legal HLS (.m3u8), DASH (.mpd), or MP4 stream source to enable playback.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MgTextSecondary
                             )
