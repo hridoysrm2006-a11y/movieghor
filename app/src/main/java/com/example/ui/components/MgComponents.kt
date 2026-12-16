@@ -280,10 +280,8 @@ fun MgBrandLogo(modifier: Modifier = Modifier) {
 @Composable
 fun MgBrandHeader(
     unreadNotifications: Int,
-    avatarUrl: String?,
     onSearchClick: () -> Unit,
     onNotificationsClick: () -> Unit,
-    onProfileClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -339,33 +337,6 @@ fun MgBrandHeader(
             }
         }
 
-        Spacer(modifier = Modifier.width(10.dp))
-
-        // Circular Glass Profile Avatar Button
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .border(1.2.dp, Brush.linearGradient(listOf(MgGlassSpecular, MgNeonPurple)), CircleShape)
-                .clickable(onClick = onProfileClick)
-                .testTag("header_profile_button")
-        ) {
-            if (!avatarUrl.isNullOrBlank()) {
-                AsyncImage(
-                    model = avatarUrl,
-                    contentDescription = "Profile",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Image(
-                    painter = painterResource(id = R.drawable.img_mg_avatar_default),
-                    contentDescription = "Profile",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-        }
     }
 }
 
