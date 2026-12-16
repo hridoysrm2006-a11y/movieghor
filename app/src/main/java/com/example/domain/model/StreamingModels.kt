@@ -140,7 +140,8 @@ data class AppSettings(
     val wifiOnlyStreaming: Boolean = false,
     val subtitlesEnabled: Boolean = true,
     val preferredQuality: String = "Auto",
-    val preferredPlaybackSpeed: Float = 1.0f
+    val preferredPlaybackSpeed: Float = 1.0f,
+    val vidriftServerEnabled: Boolean = false
 )
 
 data class BackendConfigStatus(
