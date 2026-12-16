@@ -13,18 +13,26 @@ object ApiConfig {
         get() = BuildConfig.CINEPULSE_API_KEY.trim()
 
     val isCinePulseConfigured: Boolean
-        get() = cinePulseApiKey.isNotBlank() && !cinePulseApiKey.contains("replace", true) && !cinePulseApiKey.contains("your_", true)
+        get() = isUsableApiKey(cinePulseApiKey)
 
     val tmdbApiKey: String
         get() = BuildConfig.TMDB_API_KEY.trim()
 
     val isTmdbConfigured: Boolean
-        get() = tmdbApiKey.isNotBlank() &&
-            !tmdbApiKey.startsWith("your_tmdb", ignoreCase = true)
+        get() = isUsableApiKey(tmdbApiKey)
 
     fun tmdbPosterUrl(path: String?): String? =
-        if (path.isNullOrBlank()) null else if (path.startsWith("http")) path else "$TMDB_IMAGE_POSTER_BASE$path"
+        if (path.isNullOrBlank()) null else if (path.startsWith("http", true)) path else "$TMDB_IMAGE_POSTER_BASE$path"
 
     fun tmdbBackdropUrl(path: String?): String? =
-        if (path.isNullOrBlank()) null else if (path.startsWith("http")) path else "$TMDB_IMAGE_BACKDROP_BASE$path"
+        if (path.isNullOrBlank()) null else if (path.startsWith("http", true)) path else "$TMDB_IMAGE_BACKDROP_BASE$path"
+
+    private fun isUsableApiKey(value: String): Boolean {
+        if (value.isBlank()) return false
+        if (value.equals("DEFAULT_API_KEY", ignoreCase = true)) return false
+        if (value.startsWith("YOUR_", ignoreCase = true)) return false
+        if (value.contains("replace", ignoreCase = true)) return false
+        if (value.contains("placeholder", ignoreCase = true)) return false
+        return true
+    }
 }

@@ -1,37 +1,27 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# M.G STREAMING (MovieGhor)
 
-# Run and deploy your AI Studio app
+Android streaming app for movies, series and anime, built with Kotlin and Jetpack Compose.
 
-This contains everything you need to run your app locally.
+## Open and run locally
 
-View your app in AI Studio: https://ai.studio/apps/501cb9a1-24ea-4353-b4cf-9903618b4486
+1. Open this repository in Android Studio.
+2. Use JDK 17 and allow Gradle sync to finish.
+3. Copy `.env.example` to `.env` in the project root.
+4. Add valid API keys to `.env`:
+   - `CINEPULSE_API_KEY`
+   - `TMDB_API_KEY` (optional fallback catalog)
+5. Run the `app` configuration on an emulator or Android device.
 
-## Run Locally
+The app can show AniList anime catalog data without a TMDB key. CinePulse is used as the primary catalog and stream provider when a valid CinePulse key is configured.
 
-**Prerequisites:**  [Android Studio](https://developer.android.com/studio)
+## GitHub Actions APK build
 
+The workflow at `.github/workflows/build-apk-from-zip.yml` builds a debug APK on pushes to `main`. To enable live CinePulse and TMDB data in the APK, add repository Actions secrets named `CINEPULSE_API_KEY` and `TMDB_API_KEY`. Without them, the workflow uses non-working placeholders so the APK can still compile; the app will fall back to the available public AniList catalog.
 
-1. Open Android Studio
-2. Select **Open** and choose the directory containing this project
-3. Allow Android Studio to fix any incompatibilities as it imports the project.
-4. Create a file named `.env` in the project directory and set `GEMINI_API_KEY` in that file to your Gemini API key (see `.env.example` for an example)
-5. Remove this line from the app's `build.gradle.kts` file: `signingConfig = signingConfigs.getByName("debugConfig")`
-6. Run the app on an emulator or physical device
-7. If you have already published your app in AI Studio, please [request upload key reset](https://support.google.com/googleplay/android-developer/answer/9842756#zippy=%2Crequest-an-upload-key-reset) in Google Play Console.
+The generated APK is a debug build signed with a temporary debug key. It is intended for testing and is not a Play Store release build.
 
+## API key security
 
-## CinePulse Unified Movie API
+Keys placed in an Android APK can be extracted by anyone who receives the APK. Do not embed a long-lived production secret in a distributed app. For a public release, put privileged provider credentials behind a server-side proxy and restrict any client-side keys with provider-side controls.
 
-The app now uses CinePulse for the primary home feed, movie/series/anime search, catalog loading, title details and stream resolution. The Retrofit client also defines the remaining supplied API endpoints (reels, categories, suggestions, 24-hour updates, captions, related titles, comments, staff, trending, ranking, hot search, filters, platform, upcoming, sports, bottom tabs, app info and status).
-
-### Configure the API key
-
-1. Copy `.env.example` to `.env` in the project root.
-2. Set `CINEPULSE_API_KEY` to a valid, active key issued by the API provider.
-3. Keep `.env` private; do not commit it or share APKs containing a long-lived production key.
-
-The API key is read through the Secrets Gradle Plugin and sent in the `x-api-key` request header. A trial key is provided in the root .env file for immediate local testing. It is temporary, expires at 2026-12-16 14:46 UTC, and is embedded in this source archive; rotate it before distributing the project or any APK.
-
-Base URL configured from the supplied access pack: `https://inepulse-edge.siamvai9474737.workers.dev/`.
+Keep `.env`, signing keys, `google-services.json`, local Gradle settings and build outputs out of version control.

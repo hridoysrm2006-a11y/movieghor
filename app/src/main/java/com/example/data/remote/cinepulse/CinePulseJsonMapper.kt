@@ -7,11 +7,13 @@ import com.example.domain.model.StreamProtocol
 import com.example.domain.model.VideoSource
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
 
 /** Tolerant JSON reader supporting common response wrappers and field aliases. */
 object CinePulseJsonMapper {
     fun mediaList(json: String, forcedType: ContentType? = null): List<MediaContent> {
-        val root = runCatching { JSONObject(json) }.getOrNull() ?: return emptyList()
+        val root = runCatching { JSONTokener(json).nextValue() }.getOrNull() ?: return emptyList()
+        if (root !is JSONObject && root !is JSONArray) return emptyList()
         val out = mutableListOf<MediaContent>()
         walk(root, "", out, forcedType)
         return out.distinctBy { it.id }
@@ -62,9 +64,10 @@ object CinePulseJsonMapper {
     private fun toMedia(o: JSONObject, parentKey: String, forcedType: ContentType?): MediaContent? {
         val title = firstString(o, "title", "name", "subjectTitle", "subject_title", "vodName", "vod_name", "seriesName")?.trim().orEmpty()
         if (title.isBlank()) return null
-        val id = firstString(o, "id", "subjectId", "subject_id", "vodId", "vod_id", "slug") ?: title.lowercase().replace(Regex("[^a-z0-9]+"), "_")
         val rawType = firstString(o, "type", "category", "mediaType", "media_type", "contentType", "content_type", "vodType", "vod_type")
         val type = forcedType ?: typeFrom(rawType ?: parentKey) ?: ContentType.MOVIE
+        val id = firstString(o, "id", "subjectId", "subject_id", "vodId", "vod_id", "slug")
+            ?: title.lowercase().replace(Regex("[^a-z0-9]+"), "_")
         val poster = firstString(o, "poster", "posterUrl", "poster_url", "cover", "coverUrl", "cover_url", "image", "pic", "vodPic", "vod_pic")
         val backdrop = firstString(o, "backdrop", "backdropUrl", "backdrop_url", "banner", "bannerUrl", "banner_url", "background") ?: poster
         val overview = firstString(o, "overview", "description", "desc", "plot", "content", "synopsis") ?: ""
@@ -94,10 +97,23 @@ object CinePulseJsonMapper {
 
     private fun firstString(o: JSONObject, vararg keys: String): String? {
         for (key in keys) {
-            val v = o.opt(key)
-            if (v is String && v.isNotBlank()) return v
-            if (v is Number) return v.toString()
-            if (v is JSONObject) firstString(v, "url", "name", "title")?.let { return it }
+            when (val value = o.opt(key)) {
+                is String -> if (value.isNotBlank()) return value
+                is Number -> return value.toString()
+                is JSONObject -> firstString(value, "url", "name", "title")?.let { return it }
+                is JSONArray -> {
+                    val parts = buildList {
+                        for (index in 0 until value.length()) {
+                            when (val item = value.opt(index)) {
+                                is String -> if (item.isNotBlank()) add(item)
+                                is Number -> add(item.toString())
+                                is JSONObject -> firstString(item, "name", "title", "url")?.let(::add)
+                            }
+                        }
+                    }
+                    if (parts.isNotEmpty()) return parts.joinToString(",")
+                }
+            }
         }
         return null
     }

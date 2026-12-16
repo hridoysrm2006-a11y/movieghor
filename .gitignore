@@ -1,0 +1,20 @@
+# Gradle and Android build outputs
+.gradle/
+**/build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE and OS files
+.idea/
+*.iml
+.DS_Store
+
+# Local secrets and signing material
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+google-services.json
