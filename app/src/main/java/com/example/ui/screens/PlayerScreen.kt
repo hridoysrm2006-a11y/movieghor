@@ -53,6 +53,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.example.MainActivity
 import com.example.domain.model.Episode
 import com.example.domain.model.MediaContent
 import com.example.domain.model.VideoSource
@@ -151,6 +152,7 @@ fun PlayerScreen(
                 val insetsController = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
                 insetsController.show(WindowInsetsCompat.Type.systemBars())
             }
+            (activity as? MainActivity)?.setPlayerPlaybackActive(false)
             controller.release()
         }
     }
@@ -185,6 +187,10 @@ fun PlayerScreen(
     }
 
     val playerState by controller.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(playerState.isPlaying) {
+        (activity as? MainActivity)?.setPlayerPlaybackActive(playerState.isPlaying)
+    }
 
     MgAtmosphericBackground {
         Column(modifier = Modifier.fillMaxSize()) {
