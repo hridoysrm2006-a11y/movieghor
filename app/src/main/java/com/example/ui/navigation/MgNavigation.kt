@@ -19,11 +19,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Movie
@@ -62,6 +64,7 @@ import com.example.domain.model.WatchProgress
 import com.example.ui.components.mgGlassSurface
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.CatalogScreen
+import com.example.ui.screens.DownloadsScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.MovieDetailScreen
 import com.example.ui.screens.MyListScreen
@@ -100,6 +103,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object AuthRoute
 @Serializable data object NotificationsRoute
 @Serializable data object SettingsRoute
+@Serializable data object DownloadsRoute
 
 @Serializable
 data class MovieDetailRoute(
@@ -155,7 +159,8 @@ fun MgStreamingAppShell(container: AppContainer) {
             BottomNavTab("Movies", MoviesRoute, Icons.Filled.Movie, Icons.Outlined.Movie, "nav_movies"),
             BottomNavTab("Series", SeriesRoute, Icons.Filled.LiveTv, Icons.Outlined.LiveTv, "nav_series"),
             BottomNavTab("Anime", AnimeRoute, Icons.Filled.Whatshot, Icons.Outlined.Whatshot, "nav_anime"),
-            BottomNavTab("My List", MyListRoute, Icons.Filled.Bookmark, Icons.Outlined.BookmarkBorder, "nav_mylist")
+            BottomNavTab("My List", MyListRoute, Icons.Filled.Bookmark, Icons.Outlined.BookmarkBorder, "nav_mylist"),
+            BottomNavTab("Downloads", DownloadsRoute, Icons.Filled.Download, Icons.Outlined.Download, "nav_downloads")
         )
     }
 
@@ -299,7 +304,7 @@ fun MgStreamingAppShell(container: AppContainer) {
                 )
             }
 
-            composable<SearchRoute> {
+            composable<DownloadsRoute> { DownloadsScreen(repository = container.downloads) }\n\n            composable<SearchRoute> {
                 val searchVm: SearchViewModel = viewModel(
                     factory = MgViewModelFactory { SearchViewModel(container) }
                 )
