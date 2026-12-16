@@ -156,10 +156,7 @@ fun MgStreamingAppShell(container: AppContainer) {
     val bottomTabs = remember {
         listOf(
             BottomNavTab("Home", HomeRoute, Icons.Filled.Home, Icons.Outlined.Home, "nav_home"),
-            BottomNavTab("Movies", MoviesRoute, Icons.Filled.Movie, Icons.Outlined.Movie, "nav_movies"),
-            BottomNavTab("Series", SeriesRoute, Icons.Filled.LiveTv, Icons.Outlined.LiveTv, "nav_series"),
-            BottomNavTab("Anime", AnimeRoute, Icons.Filled.Whatshot, Icons.Outlined.Whatshot, "nav_anime"),
-            BottomNavTab("My List", MyListRoute, Icons.Filled.Bookmark, Icons.Outlined.BookmarkBorder, "nav_mylist"),
+            BottomNavTab("Saved", MyListRoute, Icons.Filled.Bookmark, Icons.Outlined.BookmarkBorder, "nav_mylist"),
             BottomNavTab("Downloads", DownloadsRoute, Icons.Filled.Download, Icons.Outlined.Download, "nav_downloads")
         )
     }
@@ -220,10 +217,8 @@ fun MgStreamingAppShell(container: AppContainer) {
                     isSelected = { tab ->
                         when (tab.route) {
                             is HomeRoute -> currentDest?.hasRoute(HomeRoute::class) == true
-                            is MoviesRoute -> currentDest?.hasRoute(MoviesRoute::class) == true
-                            is SeriesRoute -> currentDest?.hasRoute(SeriesRoute::class) == true
-                            is AnimeRoute -> currentDest?.hasRoute(AnimeRoute::class) == true
                             is MyListRoute -> currentDest?.hasRoute(MyListRoute::class) == true
+                            is DownloadsRoute -> currentDest?.hasRoute(DownloadsRoute::class) == true
                             else -> false
                         }
                     },
