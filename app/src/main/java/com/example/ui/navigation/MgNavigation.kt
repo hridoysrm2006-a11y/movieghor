@@ -304,7 +304,9 @@ fun MgStreamingAppShell(container: AppContainer) {
                 )
             }
 
-            composable<DownloadsRoute> { DownloadsScreen(repository = container.downloads) }\n\n            composable<SearchRoute> {
+            composable<DownloadsRoute> { DownloadsScreen(repository = container.downloads) }
+
+            composable<SearchRoute> {
                 val searchVm: SearchViewModel = viewModel(
                     factory = MgViewModelFactory { SearchViewModel(container) }
                 )
