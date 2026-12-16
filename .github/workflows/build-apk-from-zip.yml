@@ -2,6 +2,17 @@ name: Build MovieGhor APK
 
 on:
   workflow_dispatch:
+    inputs:
+      cinepulse_api_key:
+        description: "CinePulse API key for this build only (optional; falls back to the repository secret)"
+        required: false
+        default: ""
+        type: string
+      tmdb_api_key:
+        description: "TMDB API key for this build only (optional; falls back to the repository secret)"
+        required: false
+        default: ""
+        type: string
   push:
     branches:
       - main
@@ -35,8 +46,8 @@ jobs:
 
       - name: Prepare local build configuration
         env:
-          CINEPULSE_API_KEY: ${{ secrets.CINEPULSE_API_KEY }}
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          CINEPULSE_API_KEY: ${{ inputs.cinepulse_api_key || secrets.CINEPULSE_API_KEY }}
+          TMDB_API_KEY: ${{ inputs.tmdb_api_key || secrets.TMDB_API_KEY }}
         shell: bash
         run: |
           CINEPULSE_VALUE="${CINEPULSE_API_KEY:-DEFAULT_API_KEY}"

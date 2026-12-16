@@ -30,6 +30,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import java.util.concurrent.ConcurrentHashMap
 
 data class HomeFeedData(
     val heroBanners: List<HeroBanner>,
@@ -59,6 +60,9 @@ class StreamingRepository(
 
     private var tmdbMovieGenres: Map<Int, String> = defaultTmdbGenres
     private var tmdbTvGenres: Map<Int, String> = defaultTmdbGenres
+
+    /** Keeps the heavy `/details` payload (episodes + sources) for the open title. */
+    private val cinePulseDetailCache = ConcurrentHashMap<String, ContentDetailBundle>()
 
     val watchHistoryFlow: Flow<List<WatchProgress>> = dao.observeWatchHistory().map { list ->
         list.map { it.toDomain() }
@@ -200,21 +204,64 @@ class StreamingRepository(
     suspend fun loadHomeFeed(): HomeFeedData {
         if (!ApiConfig.isCinePulseConfigured) return loadLegacyHomeFeed()
         val items = runCatching {
-            CinePulseJsonMapper.mediaList(cinePulseApi.home(ApiConfig.cinePulseApiKey, source = "all", lang = "en").string())
+            CinePulseJsonMapper.mediaList(
+                cinePulseApi.home(ApiConfig.cinePulseApiKey, source = "all", lang = "en").string()
+            )
         }.getOrElse { emptyList() }
-        if (items.isEmpty()) return loadLegacyHomeFeed()
+        if (items.isEmpty()) return loadCachedHomeFeed() ?: loadLegacyHomeFeed()
         val movies = items.filter { it.contentType == ContentType.MOVIE }
         val series = items.filter { it.contentType == ContentType.SERIES }
         val anime = items.filter { it.contentType == ContentType.ANIME }
-        val hero = (movies.take(3) + series.take(2) + anime.take(2)).distinctBy { it.id }.take(6)
-        val cached = items.take(80).map { it.toEntity("cinepulse_home") }
+        val hero = (series.take(2) + anime.take(2) + movies.take(2))
+            .filter { !it.posterUrl.isNullOrBlank() || !it.backdropUrl.isNullOrBlank() }
+            .distinctBy { it.id }
+            .ifEmpty { items.take(6) }
+            .take(6)
+        val cached = items.take(120).map { it.toEntity("cinepulse_home") }
         if (cached.isNotEmpty()) dao.upsertCachedContents(cached)
         return HomeFeedData(
-            heroBanners = hero.mapIndexed { index, media -> HeroBanner("banner_${media.id}", media, media.genres.take(3).joinToString(" • ").ifBlank { media.contentType.label }, if (index == 0) "TRENDING" else media.contentType.label.uppercase()) },
-            trendingMovies = movies.take(20), popularMovies = movies.drop(20).ifEmpty { movies.take(20) },
-            latestMovies = movies.takeLast(20).ifEmpty { movies }, popularSeries = series.take(24),
-            latestAnime = anime.take(24), recommended = (anime.take(8) + series.take(8) + movies.take(8)).distinctBy { it.id },
-            notices = listOf("Powered by CinePulse Unified Movie API")
+            heroBanners = hero.mapIndexed { index, media ->
+                HeroBanner(
+                    id = "banner_${media.id}",
+                    content = media,
+                    tagline = media.genres.take(3).joinToString(" • ").ifBlank { media.contentType.label },
+                    badgeText = if (index == 0) "TRENDING" else media.contentType.label.uppercase()
+                )
+            },
+            trendingMovies = movies.take(20),
+            popularMovies = movies.drop(20).ifEmpty { movies.take(20) },
+            latestMovies = movies.takeLast(20).ifEmpty { movies },
+            popularSeries = series.take(24),
+            latestAnime = anime.take(24),
+            recommended = (anime.take(8) + series.take(8) + movies.take(8)).distinctBy { it.id },
+            notices = listOf("Powered by CinePulse · MovieBox + MovieLinkBD")
+        )
+    }
+
+    /** Used when the provider is reachable but returns nothing (offline, quota, trial expiry). */
+    private suspend fun loadCachedHomeFeed(): HomeFeedData? {
+        val cached = dao.getRecentCachedContents(120).map { it.toDomain() }
+        if (cached.isEmpty()) return null
+        val movies = cached.filter { it.contentType == ContentType.MOVIE }
+        val series = cached.filter { it.contentType == ContentType.SERIES }
+        val anime = cached.filter { it.contentType == ContentType.ANIME }
+        val hero = (series.take(2) + anime.take(2) + movies.take(2)).distinctBy { it.id }.take(6)
+        return HomeFeedData(
+            heroBanners = hero.mapIndexed { index, media ->
+                HeroBanner(
+                    id = "banner_${media.id}",
+                    content = media,
+                    tagline = media.genres.take(3).joinToString(" • ").ifBlank { media.contentType.label },
+                    badgeText = if (index == 0) "OFFLINE" else media.contentType.label.uppercase()
+                )
+            },
+            trendingMovies = movies.take(20),
+            popularMovies = movies.drop(20).ifEmpty { movies.take(20) },
+            latestMovies = movies.takeLast(20).ifEmpty { movies },
+            popularSeries = series.take(24),
+            latestAnime = anime.take(24),
+            recommended = (anime.take(8) + series.take(8) + movies.take(8)).distinctBy { it.id },
+            notices = listOf("Showing offline catalog — CinePulse could not be reached.")
         )
     }
 
@@ -419,7 +466,7 @@ class StreamingRepository(
                     }
 
                     val firstSeasonNum = seasons.first().seasonNumber
-                    val firstSeasonEpisodes = loadTmdbSeasonEpisodes(contentId, tmdbId, firstSeasonNum)
+                    val firstSeasonEpisodes = loadTmdbSeasonEpisodes(contentId, tmdbId, firstSeasonNum, media.title)
                     val related = detail.recommendations?.results.orEmpty()
                         .map { it.toDomain(ContentType.SERIES, tmdbTvGenres) }
                     ContentDetailBundle(
@@ -432,23 +479,41 @@ class StreamingRepository(
             }
             DataSourceOrigin.CINEPULSE -> {
                 val cached = dao.getCachedContent(contentId)?.toDomain()
-                val title = cached?.title ?: contentId.removePrefix("cinepulse_").replace('_', ' ')
-                val detailBody = runCatching { cinePulseApi.details(ApiConfig.cinePulseApiKey, title = title).string() }.getOrNull()
-                val detailed = detailBody?.let { CinePulseJsonMapper.mediaList(it, contentType).firstOrNull() } ?: cached
-                    ?: return@coroutineScope null
-                val streams = if (contentType == ContentType.MOVIE) {
-                    fetchCinePulseSources(
-                        title, detailed.id, 1, 1,
-                        providerId = detailed.id.removePrefix("cinepulse_")
+                val providerSource = cinePulseProviderSource(contentId)
+                val rawTitle = cached?.title ?: contentId.removePrefix("cinepulse_").replace('_', ' ')
+                val lookupTitle = cleanCinePulseLookupTitle(rawTitle).ifBlank { rawTitle }
+                val detailBody = runCatching {
+                    cinePulseApi.details(
+                        ApiConfig.cinePulseApiKey,
+                        title = lookupTitle,
+                        source = providerSource
+                    ).string()
+                }.getOrNull()
+
+                val parsed = detailBody?.let {
+                    CinePulseJsonMapper.detail(it, contentId, contentType)
+                }
+                if (parsed != null) {
+                    val bundle = ContentDetailBundle(
+                        content = parsed.media,
+                        seasons = parsed.seasons,
+                        episodesBySeason = parsed.episodesBySeason
                     )
-                } else emptyList()
-                val updated = detailed.copy(videoSources = streams)
-                if (contentType == ContentType.MOVIE) {
-                    ContentDetailBundle(content = updated)
+                    cinePulseDetailCache[contentId] = bundle
+                    dao.upsertCachedContents(listOf(parsed.media.toEntity("cinepulse_detail")))
+                    bundle
                 } else {
-                    val season = Season("${contentId}_s1", contentId, 1, "Season 1", "", detailed.posterUrl, detailed.episodesCount ?: 12)
-                    val episodes = loadSeasonEpisodes(contentId, contentType, DataSourceOrigin.CINEPULSE, 1, season.id)
-                    ContentDetailBundle(content = updated, seasons = listOf(season), episodesBySeason = mapOf(1 to episodes))
+                    // Provider did not resolve the title: still open from cache instead of failing.
+                    val fallback = cached ?: return@coroutineScope null
+                    val streams = if (contentType == ContentType.MOVIE) {
+                        fetchCinePulseSources(
+                            rawTitle, contentId, 1, 1,
+                            source = providerSource
+                        )
+                    } else {
+                        emptyList()
+                    }
+                    ContentDetailBundle(content = fallback.copy(videoSources = streams))
                 }
             }
             DataSourceOrigin.ANILIST -> {
@@ -557,18 +622,15 @@ class StreamingRepository(
 
         if (origin == DataSourceOrigin.TMDB && contentType == ContentType.SERIES && ApiConfig.isTmdbConfigured) {
             val tmdbId = contentId.removePrefix("tmdb_tv_").toIntOrNull() ?: return emptyList()
-            return loadTmdbSeasonEpisodes(contentId, tmdbId, seasonNumber)
+            return loadTmdbSeasonEpisodes(contentId, tmdbId, seasonNumber, dao.getCachedContent(contentId)?.title)
         }
 
         if (origin == DataSourceOrigin.CINEPULSE) {
-            val cached = dao.getCachedContent(contentId)?.toDomain()
-            val title = cached?.title ?: contentId.removePrefix("cinepulse_").replace('_', ' ')
-            val count = (cached?.episodesCount ?: 12).coerceIn(1, 24)
-            return (1..count).map { epNum ->
-                val epId = "${contentId}_s${seasonNumber}_e$epNum"
-                val sources = fetchCinePulseSources(title, contentId, seasonNumber, epNum, epId)
-                Episode(id = epId, seasonId = seasonId, contentId = contentId, seasonNumber = seasonNumber, episodeNumber = epNum, title = "Episode $epNum", overview = "", thumbnailUrl = cached?.backdropUrl ?: cached?.posterUrl, durationMinutes = null, videoSources = sources)
-            }
+            // `/details` already contains every season, so reuse the cached bundle
+            // instead of issuing one stream request per episode.
+            val bundle = cinePulseDetailCache[contentId]
+                ?: loadContentDetail(contentId, contentType, DataSourceOrigin.CINEPULSE)
+            return bundle?.episodesBySeason?.get(seasonNumber).orEmpty()
         }
 
         if (origin == DataSourceOrigin.ANILIST && seasonId.startsWith("anilist_")) {
@@ -716,44 +778,49 @@ class StreamingRepository(
         seasonNumber: Int,
         episodeNumber: Int,
         episodeId: String? = null,
-        providerId: String? = null
-    ) = if (!ApiConfig.isCinePulseConfigured || (title.isBlank() && providerId.isNullOrBlank())) {
+        source: String? = null
+    ) = if (!ApiConfig.isCinePulseConfigured || title.isBlank()) {
         emptyList()
     } else {
-        // Some CinePulse catalogs resolve streams more reliably by their own subject ID
-        // than by a display title (which may differ from TMDB/localized titles).
-        val byTitle = if (title.isNotBlank()) runCatching {
+        runCatching {
             val json = cinePulseApi.stream(
                 ApiConfig.cinePulseApiKey,
-                title = title,
+                title = cleanCinePulseLookupTitle(title).ifBlank { title },
                 season = seasonNumber,
-                episode = episodeNumber
+                episode = episodeNumber,
+                source = source
             ).string()
             CinePulseJsonMapper.streams(json, contentId, episodeId)
-        }.getOrDefault(emptyList()) else emptyList()
-
-        if (byTitle.isNotEmpty() || providerId.isNullOrBlank()) {
-            byTitle
-        } else {
-            runCatching {
-                val json = cinePulseApi.stream(
-                    ApiConfig.cinePulseApiKey,
-                    id = providerId,
-                    season = seasonNumber,
-                    episode = episodeNumber
-                ).string()
-                CinePulseJsonMapper.streams(json, contentId, episodeId)
-            }.getOrDefault(emptyList())
-        }
+        }.getOrDefault(emptyList())
     }
+
+    /**
+     * MovieBox items are prefixed with `mb_`; MovieLinkBD uses `_movie_`,
+     * `_series_`, `_anime_` ... The provider needs the matching `source`
+     * parameter, otherwise MovieLinkBD titles resolve against MovieBox.
+     */
+    private fun cinePulseProviderSource(contentId: String): String =
+        if (contentId.removePrefix("cinepulse_").startsWith("mb_")) "moviebox" else "movielinkbd"
+
+    /** Removes dub tags, years and season suffixes that break provider lookups. */
+    private fun cleanCinePulseLookupTitle(title: String): String = title
+        .replace(Regex("\\[[^\\]]*\\]"), " ")
+        .replace(Regex("\\(\\s*\\d{4}\\s*\\)"), " ")
+        .replace(Regex("\\bS\\d{1,2}(\\s*-\\s*S\\d{1,2})?\\b"), " ")
+        .replace(Regex("\\b(?:Full\\s*HD|WEB-?DL|HDRip|CAMRip|ORG)\\b", RegexOption.IGNORE_CASE), " ")
+        .replace(Regex("\\s+"), " ")
+        .trim()
 
     private suspend fun loadTmdbSeasonEpisodes(
         contentId: String,
         tmdbId: Int,
-        seasonNumber: Int
+        seasonNumber: Int,
+        seriesTitle: String? = null
     ): List<Episode> {
         return runCatching {
             val seasonDetail = tmdbApi.getTvSeason(tmdbId, seasonNumber, ApiConfig.tmdbApiKey)
+            val lookupTitle = seriesTitle?.takeIf { it.isNotBlank() }
+                ?: dao.getCachedContent(contentId)?.title.orEmpty()
             seasonDetail.episodes.map { ep ->
                 val epId = "${contentId}_s${seasonNumber}_e${ep.episodeNumber}"
                 Episode(
@@ -768,7 +835,7 @@ class StreamingRepository(
                     durationMinutes = ep.runtime,
                     airDate = ep.airDate,
                     videoSources = fetchCinePulseSources(
-                        dao.getCachedContent(contentId)?.title.orEmpty(),
+                        lookupTitle,
                         contentId,
                         seasonNumber,
                         ep.episodeNumber,

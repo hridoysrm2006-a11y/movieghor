@@ -16,6 +16,9 @@ interface MgDao {
     @Query("SELECT * FROM cached_contents WHERE id = :id LIMIT 1")
     suspend fun getCachedContent(id: String): CachedContentEntity?
 
+    @Query("SELECT * FROM cached_contents ORDER BY cachedAt DESC LIMIT :limit")
+    suspend fun getRecentCachedContents(limit: Int): List<CachedContentEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertCachedContents(items: List<CachedContentEntity>)
 

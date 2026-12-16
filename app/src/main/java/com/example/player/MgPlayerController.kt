@@ -135,12 +135,15 @@ class MgPlayerController(
         val mimeType = when (protocol) {
             StreamProtocol.HLS -> MimeTypes.APPLICATION_M3U8
             StreamProtocol.DASH -> MimeTypes.APPLICATION_MPD
-            StreamProtocol.MP4 -> MimeTypes.VIDEO_MP4
+            // Some CinePulse/CDN "mp4" endpoints actually return WebM. Let the
+            // extractor sniff the container instead of forcing MP4.
+            StreamProtocol.MP4 -> null
         }
-        val mediaItem = MediaItem.Builder()
-            .setUri(streamUrl)
-            .setMimeType(mimeType)
-            .build()
+        val mediaItemBuilder = MediaItem.Builder().setUri(streamUrl)
+        if (mimeType != null) {
+            mediaItemBuilder.setMimeType(mimeType)
+        }
+        val mediaItem = mediaItemBuilder.build()
 
         _state.update {
             it.copy(

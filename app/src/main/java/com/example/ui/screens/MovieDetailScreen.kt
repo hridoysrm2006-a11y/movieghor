@@ -130,7 +130,8 @@ fun MovieDetailScreen(
             inlineController.loadStream(
                 streamUrl = primarySource.streamUrl,
                 protocol = primarySource.protocol,
-                resumePositionMs = uiState.resumePositionMs
+                resumePositionMs = uiState.resumePositionMs,
+                requestHeaders = primarySource.requestHeaders
             )
         }
     }
