@@ -252,6 +252,8 @@ fun PlayerScreen(
                         AndroidView(
                             factory = { viewContext ->
                                 WebView(viewContext).apply {
+                                    // Embedded video frames may render black without a hardware-backed surface.
+                                    setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
                                     setBackgroundColor(android.graphics.Color.BLACK)
                                     settings.javaScriptEnabled = true
                                     settings.domStorageEnabled = true
