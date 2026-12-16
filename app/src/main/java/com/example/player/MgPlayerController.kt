@@ -61,7 +61,8 @@ class MgPlayerController(
     private val onProgressTick: (positionMs: Long, durationMs: Long) -> Unit = { _, _ -> },
     private val onVideoEnded: () -> Unit = {}
 ) {
-    private val trackSelector = DefaultTrackSelector(context)
+    private val appContext = context.applicationContext
+    private val trackSelector = DefaultTrackSelector(appContext)
     val exoPlayer: ExoPlayer = ExoPlayer.Builder(context)
         .setTrackSelector(trackSelector)
         .build()
@@ -160,7 +161,7 @@ class MgPlayerController(
         val httpFactory = DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
             .setDefaultRequestProperties(requestHeaders)
-        val dataSourceFactory = DefaultDataSource.Factory(context, httpFactory)
+        val dataSourceFactory = DefaultDataSource.Factory(appContext, httpFactory)
         val mediaSource = DefaultMediaSourceFactory(dataSourceFactory).createMediaSource(mediaItem)
         exoPlayer.setMediaSource(mediaSource)
         if (resumePositionMs > 0L) {
