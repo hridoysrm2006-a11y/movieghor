@@ -360,16 +360,6 @@ fun HomeScreen(
                         onNotificationsClick()
                     }
                 )
-                MoreQuickActionItem(
-                    icon = Icons.Default.Settings,
-                    title = "App Settings",
-                    subtitle = "Playback, auto-play, and backend configuration",
-                    testTag = "more_settings_item",
-                    onClick = {
-                        showMoreSheet = false
-                        onSettingsClick()
-                    }
-                )
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
