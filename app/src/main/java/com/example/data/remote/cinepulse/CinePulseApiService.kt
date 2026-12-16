@@ -14,8 +14,8 @@ interface CinePulseApiService {
     @GET("api/v1/search") suspend fun search(@Header("x-api-key") key: String, @Query("q") query: String, @Query("page") page: Int = 1, @Query("source") source: String = "all"): ResponseBody
     @GET("api/v1/suggest") suspend fun suggest(@Header("x-api-key") key: String, @Query("q") query: String, @Query("source") source: String = "all"): ResponseBody
     @GET("api/v1/updates-24h") suspend fun updates24h(@Header("x-api-key") key: String, @Query("source") source: String = "all"): ResponseBody
-    @GET("api/v1/details") suspend fun details(@Header("x-api-key") key: String, @Query("title") title: String? = null, @Query("id") id: String? = null): ResponseBody
-    @GET("api/v1/stream") suspend fun stream(@Header("x-api-key") key: String, @Query("title") title: String? = null, @Query("id") id: String? = null, @Query("se") season: Int = 1, @Query("ep") episode: Int = 1): ResponseBody
+    @GET("api/v1/details") suspend fun details(@Header("x-api-key") key: String, @Query("title") title: String? = null, @Query("id") id: String? = null, @Query("source") source: String? = null): ResponseBody
+    @GET("api/v1/stream") suspend fun stream(@Header("x-api-key") key: String, @Query("title") title: String? = null, @Query("id") id: String? = null, @Query("se") season: Int = 1, @Query("ep") episode: Int = 1, @Query("source") source: String? = null): ResponseBody
     @GET("api/v1/captions") suspend fun captions(@Header("x-api-key") key: String, @Query("subjectId") subjectId: String, @Query("streamId") streamId: String): ResponseBody
     @GET("api/v1/related") suspend fun related(@Header("x-api-key") key: String, @Query("subjectId") subjectId: String): ResponseBody
     @GET("api/v1/comments") suspend fun comments(@Header("x-api-key") key: String, @Query("subjectId") subjectId: String): ResponseBody

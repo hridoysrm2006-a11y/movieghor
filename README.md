@@ -20,9 +20,18 @@ The app can show AniList anime catalog data without a TMDB key. CinePulse is use
 
 ## GitHub Actions APK build
 
-The workflow at `.github/workflows/build-apk-from-zip.yml` builds a debug APK on pushes to `main`. To enable live CinePulse and TMDB data in the APK, add repository Actions secrets named `CINEPULSE_API_KEY` and `TMDB_API_KEY`. Without them, the workflow uses non-working placeholders so the APK can still compile; the app will fall back to the available public AniList catalog.
+The workflow at `.github/workflows/build-apk-from-zip.yml` builds a debug APK on pushes to `main` and on manual runs. To enable live CinePulse and TMDB data in the APK, add repository Actions secrets named `CINEPULSE_API_KEY` and `TMDB_API_KEY`. Without them, the workflow uses non-working placeholders so the APK can still compile; the app will fall back to cached content and the public AniList catalog.
+
+You can also run the workflow manually (`Actions → Build MovieGhor APK → Run workflow`) and paste a temporary CinePulse key in the `cinepulse_api_key` input for that build only. That input overrides the repository secret and is not stored, which is handy for short-lived trial keys.
 
 The generated APK is a debug build signed with a temporary debug key. It is intended for testing and is not a Play Store release build.
+
+## CinePulse integration notes
+
+- `source=moviebox` and `source=movielinkbd` items are kept separate: MovieBox ids start with `mb_`, MovieLinkBD ids start with `_movie_`, `_series_`, `_anime_` or `_drama_`.
+- `/api/v1/details` already returns every season, episode and stream URL, so the app renders episodes from that single response. `/api/v1/stream` is only used for TMDB/AniList titles and as a fallback.
+- Provider stream URLs require their own `Referer`/`User-Agent` headers; these are passed to Media3 for both the inline and full-screen players.
+
 
 ## API key security
 
