@@ -407,7 +407,7 @@ fun PlayerScreen(
     if (showDownloadDialog) {
         val choices = remember(currentEpisode, content) {
             val episodeSources = currentEpisode?.videoSources.orEmpty()
-            (episodeSources.ifEmpty { content.videoSources }).distinctBy { it.id }
+            (episodeSources.ifEmpty { content.videoSources }).filter { it.protocol == com.example.domain.model.StreamProtocol.MP4 }.distinctBy { it.id }
         }
         AlertDialog(
             onDismissRequest = { showDownloadDialog = false },
@@ -415,7 +415,7 @@ fun PlayerScreen(
             text = {
                 Column {
                     if (choices.isEmpty()) {
-                        Text("No authorized video source is available.")
+                        Text("No direct MP4 download source is available for this title. HLS/DASH downloads are not enabled yet.")
                     } else {
                         choices.forEach { source ->
                             Row(verticalAlignment = Alignment.CenterVertically,
