@@ -29,6 +29,7 @@ class PreferencesManager(private val context: Context) {
         val SUBTITLES_ENABLED = booleanPreferencesKey("subtitles_enabled")
         val PREFERRED_QUALITY = stringPreferencesKey("preferred_quality")
         val PLAYBACK_SPEED = floatPreferencesKey("preferred_playback_speed")
+        val VIDRIFT_SERVER_ENABLED = booleanPreferencesKey("vidrift_server_enabled")
     }
 
     val userProfileFlow: Flow<UserProfile?> = context.mgDataStore.data.map { prefs ->
@@ -61,7 +62,8 @@ class PreferencesManager(private val context: Context) {
             wifiOnlyStreaming = prefs[Keys.WIFI_ONLY] ?: false,
             subtitlesEnabled = prefs[Keys.SUBTITLES_ENABLED] ?: true,
             preferredQuality = prefs[Keys.PREFERRED_QUALITY] ?: "Auto",
-            preferredPlaybackSpeed = prefs[Keys.PLAYBACK_SPEED] ?: 1.0f
+            preferredPlaybackSpeed = prefs[Keys.PLAYBACK_SPEED] ?: 1.0f,
+            vidriftServerEnabled = prefs[Keys.VIDRIFT_SERVER_ENABLED] ?: false
         )
     }
 
@@ -82,7 +84,8 @@ class PreferencesManager(private val context: Context) {
                 wifiOnlyStreaming = prefs[Keys.WIFI_ONLY] ?: false,
                 subtitlesEnabled = prefs[Keys.SUBTITLES_ENABLED] ?: true,
                 preferredQuality = prefs[Keys.PREFERRED_QUALITY] ?: "Auto",
-                preferredPlaybackSpeed = prefs[Keys.PLAYBACK_SPEED] ?: 1.0f
+                preferredPlaybackSpeed = prefs[Keys.PLAYBACK_SPEED] ?: 1.0f,
+                vidriftServerEnabled = prefs[Keys.VIDRIFT_SERVER_ENABLED] ?: false
             )
             val updated = transform(current)
             prefs[Keys.AUTO_PLAY_NEXT] = updated.autoPlayNextEpisode
@@ -90,6 +93,7 @@ class PreferencesManager(private val context: Context) {
             prefs[Keys.SUBTITLES_ENABLED] = updated.subtitlesEnabled
             prefs[Keys.PREFERRED_QUALITY] = updated.preferredQuality
             prefs[Keys.PLAYBACK_SPEED] = updated.preferredPlaybackSpeed
+            prefs[Keys.VIDRIFT_SERVER_ENABLED] = updated.vidriftServerEnabled
         }
     }
 }
