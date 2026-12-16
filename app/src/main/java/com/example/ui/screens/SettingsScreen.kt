@@ -76,6 +76,15 @@ fun SettingsScreen(
                 Text("Playback & Streaming", style = MaterialTheme.typography.titleMedium, color = MgTextPrimary)
 
                 SettingToggleRow(
+                    title = "Server 1 — Vidrift",
+                    subtitle = "Use the Vidrift embedded player for movies and TV episodes",
+                    checked = settings.vidriftServerEnabled,
+                    onCheckedChange = { enabled ->
+                        viewModel.updateSettings { it.copy(vidriftServerEnabled = enabled) }
+                    }
+                )
+
+                SettingToggleRow(
                     title = "Auto-Play Next Episode",
                     subtitle = "Automatically queue the next episode when one finishes",
                     checked = settings.autoPlayNextEpisode,
