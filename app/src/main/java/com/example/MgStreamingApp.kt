@@ -26,6 +26,21 @@ class AppContainer(application: Application) {
     private val okHttpClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(25, TimeUnit.SECONDS)
+        .addInterceptor { chain ->
+            val original = chain.request()
+            if (original.url.host == "api.themoviedb.org" && ApiConfig.isTmdbReadAccessToken) {
+                val safeUrl = original.url.newBuilder()
+                    .removeAllQueryParameters("api_key")
+                    .build()
+                val authenticated = original.newBuilder()
+                    .url(safeUrl)
+                    .header("Authorization", "Bearer ${ApiConfig.tmdbApiKey}")
+                    .build()
+                chain.proceed(authenticated)
+            } else {
+                chain.proceed(original)
+            }
+        }
         .addInterceptor(
             HttpLoggingInterceptor().apply {
                 level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC

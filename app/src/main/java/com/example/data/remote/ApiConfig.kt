@@ -21,6 +21,10 @@ object ApiConfig {
     val isTmdbConfigured: Boolean
         get() = isUsableApiKey(tmdbApiKey)
 
+    /** TMDB v4 Read Access Tokens are JWTs and must be sent as Bearer credentials. */
+    val isTmdbReadAccessToken: Boolean
+        get() = tmdbApiKey.startsWith("eyJ") && tmdbApiKey.count { it == '.' } == 2
+
     fun tmdbPosterUrl(path: String?): String? =
         if (path.isNullOrBlank()) null else if (path.startsWith("http", true)) path else "$TMDB_IMAGE_POSTER_BASE$path"
 

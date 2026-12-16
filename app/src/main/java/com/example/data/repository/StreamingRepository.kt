@@ -380,7 +380,10 @@ class StreamingRepository(
                     )
                     val related = detail.recommendations?.results.orEmpty()
                         .map { it.toDomain(ContentType.MOVIE, tmdbMovieGenres) }
-                    ContentDetailBundle(content = media, related = related)
+                    val playableMedia = media.copy(
+                        videoSources = fetchCinePulseSources(media.title, media.id, 1, 1)
+                    )
+                    ContentDetailBundle(content = playableMedia, related = related)
                 } else {
                     val detail = runCatching { tmdbApi.getTvDetail(tmdbId, ApiConfig.tmdbApiKey) }.getOrNull()
                         ?: return@coroutineScope dao.getCachedContent(contentId)?.toDomain()?.let { ContentDetailBundle(it) }
@@ -434,8 +437,7 @@ class StreamingRepository(
                 val detailed = detailBody?.let { CinePulseJsonMapper.mediaList(it, contentType).firstOrNull() } ?: cached
                     ?: return@coroutineScope null
                 val streams = if (contentType == ContentType.MOVIE) {
-                    runCatching { cinePulseApi.stream(ApiConfig.cinePulseApiKey, title = title, season = 1, episode = 1).string() }
-                        .getOrNull()?.let { CinePulseJsonMapper.streams(it, detailed.id) }.orEmpty()
+                    fetchCinePulseSources(title, detailed.id, 1, 1)
                 } else emptyList()
                 val updated = detailed.copy(videoSources = streams)
                 if (contentType == ContentType.MOVIE) {
@@ -497,7 +499,8 @@ class StreamingRepository(
                         title = streamEp?.title ?: "Episode $epNum",
                         overview = media.overview,
                         thumbnailUrl = streamEp?.thumbnail ?: media.backdropUrl ?: media.posterUrl,
-                        durationMinutes = detail.duration ?: 24
+                        durationMinutes = detail.duration ?: 24,
+                        videoSources = fetchCinePulseSources(media.title, contentId, 1, epNum, epId)
                     )
                 }
 
@@ -560,8 +563,7 @@ class StreamingRepository(
             val count = (cached?.episodesCount ?: 12).coerceIn(1, 24)
             return (1..count).map { epNum ->
                 val epId = "${contentId}_s${seasonNumber}_e$epNum"
-                val streamJson = runCatching { cinePulseApi.stream(ApiConfig.cinePulseApiKey, title = title, season = seasonNumber, episode = epNum).string() }.getOrNull()
-                val sources = streamJson?.let { CinePulseJsonMapper.streams(it, contentId, epId) }.orEmpty()
+                val sources = fetchCinePulseSources(title, contentId, seasonNumber, epNum, epId)
                 Episode(id = epId, seasonId = seasonId, contentId = contentId, seasonNumber = seasonNumber, episodeNumber = epNum, title = "Episode $epNum", overview = "", thumbnailUrl = cached?.backdropUrl ?: cached?.posterUrl, durationMinutes = null, videoSources = sources)
             }
         }
@@ -590,6 +592,7 @@ class StreamingRepository(
                     overview = detail.description.orEmpty().replace(Regex("<[^>]*>"), "").trim(),
                     thumbnailUrl = streamEp?.thumbnail ?: detail.bannerImage ?: detail.coverImage?.bestUrl(),
                     durationMinutes = detail.duration ?: 24,
+                    videoSources = fetchCinePulseSources(detail.title?.bestTitle().orEmpty(), contentId, seasonNumber, epNum, epId)
                 )
             }
         }
@@ -704,6 +707,26 @@ class StreamingRepository(
 
     // --- Private Helpers ---
 
+    private suspend fun fetchCinePulseSources(
+        title: String,
+        contentId: String,
+        seasonNumber: Int,
+        episodeNumber: Int,
+        episodeId: String? = null
+    ) = if (!ApiConfig.isCinePulseConfigured || title.isBlank()) {
+        emptyList()
+    } else {
+        runCatching {
+            val json = cinePulseApi.stream(
+                ApiConfig.cinePulseApiKey,
+                title = title,
+                season = seasonNumber,
+                episode = episodeNumber
+            ).string()
+            CinePulseJsonMapper.streams(json, contentId, episodeId)
+        }.getOrElse { emptyList() }
+    }
+
     private suspend fun loadTmdbSeasonEpisodes(
         contentId: String,
         tmdbId: Int,
@@ -724,6 +747,13 @@ class StreamingRepository(
                     thumbnailUrl = ApiConfig.tmdbBackdropUrl(ep.stillPath),
                     durationMinutes = ep.runtime,
                     airDate = ep.airDate,
+                    videoSources = fetchCinePulseSources(
+                        dao.getCachedContent(contentId)?.title.orEmpty(),
+                        contentId,
+                        seasonNumber,
+                        ep.episodeNumber,
+                        epId
+                    )
                 )
             }
         }.getOrElse { emptyList() }
