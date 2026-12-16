@@ -1,6 +1,10 @@
 package com.example.ui.screens
 
 import android.app.Activity
+import android.net.Uri
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.content.pm.ActivityInfo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -57,6 +62,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.example.MainActivity
+import com.example.domain.model.ContentType
 import com.example.domain.model.Episode
 import com.example.domain.model.MediaContent
 import com.example.domain.model.VideoSource
@@ -85,6 +91,7 @@ fun PlayerScreen(
     autoPlayNextEnabled: Boolean,
     defaultPlaybackSpeed: Float,
     subtitlesEnabled: Boolean,
+    vidriftServerEnabled: Boolean,
     onSaveProgress: (Episode?, Long, Long) -> Unit,
     onToggleAutoPlayNext: (Boolean) -> Unit,
     downloadRepository: DownloadRepository,
@@ -105,6 +112,23 @@ fun PlayerScreen(
     }
     val nextEpisode = remember(currentIdx, episodeQueue) {
         if (currentIdx in 0 until episodeQueue.lastIndex) episodeQueue[currentIdx + 1] else null
+    }
+
+    val vidriftEmbedUrl = remember(content, currentEpisode, vidriftServerEnabled) {
+        val tmdbId = content.externalTmdbId
+            ?: content.id.substringAfterLast("_").toIntOrNull()
+        if (!vidriftServerEnabled || tmdbId == null) {
+            null
+        } else {
+            val encodedTitle = Uri.encode(content.title)
+            if (content.contentType == ContentType.MOVIE) {
+                "https://embed.vidrift.net/embed/movie/$tmdbId?title=$encodedTitle"
+            } else {
+                val season = currentEpisode?.seasonNumber ?: 1
+                val episode = currentEpisode?.episodeNumber ?: 1
+                "https://embed.vidrift.net/embed/tv/$tmdbId/$season/$episode?title=$encodedTitle"
+            }
+        }
     }
 
     val activeSource: VideoSource? = remember(content, currentEpisode) {
@@ -164,8 +188,8 @@ fun PlayerScreen(
         }
     }
 
-    LaunchedEffect(activeSource?.streamUrl, currentEpisode?.id) {
-        if (activeSource != null) {
+    LaunchedEffect(vidriftServerEnabled, activeSource?.streamUrl, currentEpisode?.id) {
+        if (!vidriftServerEnabled && activeSource != null) {
             val resumePos = if (currentEpisode?.id == initialEpisode?.id) initialPositionMs else 0L
             controller.loadStream(
                 streamUrl = activeSource.streamUrl,
@@ -196,7 +220,7 @@ fun PlayerScreen(
     val playerState by controller.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(playerState.isPlaying) {
-        (activity as? MainActivity)?.setPlayerPlaybackActive(playerState.isPlaying)
+        (activity as? MainActivity)?.setPlayerPlaybackActive(!vidriftServerEnabled && playerState.isPlaying)
     }
 
     MgAtmosphericBackground {
@@ -207,7 +231,39 @@ fun PlayerScreen(
                     .then(if (isFullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().statusBarsPadding().aspectRatio(16f / 9f))
                     .background(Color.Black)
             ) {
-                if (activeSource != null) {
+                if (vidriftServerEnabled) {
+                    if (vidriftEmbedUrl != null) {
+                        AndroidView(
+                            factory = { viewContext ->
+                                WebView(viewContext).apply {
+                                    setBackgroundColor(android.graphics.Color.BLACK)
+                                    settings.javaScriptEnabled = true
+                                    settings.domStorageEnabled = true
+                                    settings.mediaPlaybackRequiresUserGesture = false
+                                    webChromeClient = WebChromeClient()
+                                    webViewClient = WebViewClient()
+                                    tag = vidriftEmbedUrl
+                                    loadUrl(vidriftEmbedUrl)
+                                }
+                            },
+                            update = { webView ->
+                                if (webView.tag != vidriftEmbedUrl) {
+                                    webView.tag = vidriftEmbedUrl
+                                    webView.loadUrl(vidriftEmbedUrl)
+                                }
+                            },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(
+                                "Server 1 needs a valid TMDB ID for this title.",
+                                color = MgTextPrimary,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                } else if (activeSource != null) {
                     MgVideoPlayerView(
                         controller = controller,
                         playerState = playerState,
