@@ -12,6 +12,9 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import com.example.domain.model.StreamProtocol
 import kotlinx.coroutines.CoroutineScope
@@ -69,6 +72,7 @@ class MgPlayerController(
     private var currentTracksSnapshot: Tracks = Tracks.EMPTY
     private var progressJob: Job? = null
     private var lastTickSaveAt: Long = 0L
+    private var activeRequestHeaders: Map<String, String> = emptyMap()
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -121,9 +125,10 @@ class MgPlayerController(
         protocol: StreamProtocol,
         resumePositionMs: Long = 0L,
         playbackSpeed: Float = 1.0f,
-        subtitlesEnabled: Boolean = true
+        subtitlesEnabled: Boolean = true,
+        requestHeaders: Map<String, String> = emptyMap()
     ) {
-        if (_state.value.currentUrl == streamUrl && _state.value.errorMessage == null) {
+        if (_state.value.currentUrl == streamUrl && activeRequestHeaders == requestHeaders && _state.value.errorMessage == null) {
             return
         }
         val mimeType = when (protocol) {
@@ -151,7 +156,13 @@ class MgPlayerController(
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subtitlesEnabled)
             .build()
 
-        exoPlayer.setMediaItem(mediaItem)
+        activeRequestHeaders = requestHeaders
+        val httpFactory = DefaultHttpDataSource.Factory()
+            .setAllowCrossProtocolRedirects(true)
+            .setDefaultRequestProperties(requestHeaders)
+        val dataSourceFactory = DefaultDataSource.Factory(context, httpFactory)
+        val mediaSource = DefaultMediaSourceFactory(dataSourceFactory).createMediaSource(mediaItem)
+        exoPlayer.setMediaSource(mediaSource)
         if (resumePositionMs > 0L) {
             exoPlayer.seekTo(resumePositionMs)
         }

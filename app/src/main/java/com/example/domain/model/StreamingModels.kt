@@ -80,7 +80,8 @@ data class VideoSource(
     val protocol: StreamProtocol,
     val qualityLabel: String = "Auto",
     val language: String = "en",
-    val isDefault: Boolean = false
+    val isDefault: Boolean = false,
+    val requestHeaders: Map<String, String> = emptyMap()
 )
 
 data class WatchProgress(

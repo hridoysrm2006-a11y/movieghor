@@ -24,6 +24,7 @@ object CinePulseJsonMapper {
         if (root !is JSONObject && root !is JSONArray) return emptyList()
         val objects = mutableListOf<JSONObject>()
         collectObjects(root, objects)
+        val rootHeaders = (root as? JSONObject)?.let(::readHeaders).orEmpty()
         return objects.mapNotNullIndexed { index, obj ->
             val url = firstString(obj, "url", "streamUrl", "stream_url", "playUrl", "play_url", "file", "src", "link")
                 ?: return@mapNotNullIndexed null
@@ -84,6 +85,27 @@ object CinePulseJsonMapper {
             genres = genres, contentType = type, origin = DataSourceOrigin.CINEPULSE,
             episodesCount = episodes, status = firstString(o, "status")
         )
+    }
+
+    private fun readHeaders(o: JSONObject): Map<String, String> {
+        val result = linkedMapOf<String, String>()
+        listOf("headers", "httpHeaders", "http_headers", "requestHeaders", "request_headers").forEach { key ->
+            val value = o.opt(key)
+            if (value is JSONObject) {
+                val keys = value.keys()
+                while (keys.hasNext()) {
+                    val name = keys.next()
+                    when (val headerValue = value.opt(name)) {
+                        is String -> if (headerValue.isNotBlank()) result[name] = headerValue
+                        is Number, is Boolean -> result[name] = headerValue.toString()
+                    }
+                }
+            }
+        }
+        listOf("Referer", "Origin", "User-Agent", "Cookie", "Authorization").forEach { name ->
+            firstString(o, name, name.lowercase())?.let { result.putIfAbsent(name, it) }
+        }
+        return result
     }
 
     private fun typeFrom(raw: String?): ContentType? {

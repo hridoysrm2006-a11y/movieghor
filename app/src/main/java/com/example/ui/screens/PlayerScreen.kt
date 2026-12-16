@@ -163,7 +163,8 @@ fun PlayerScreen(
                 protocol = activeSource.protocol,
                 resumePositionMs = resumePos,
                 playbackSpeed = defaultPlaybackSpeed,
-                subtitlesEnabled = subtitlesEnabled
+                subtitlesEnabled = subtitlesEnabled,
+                requestHeaders = activeSource.requestHeaders
             )
         }
     }
