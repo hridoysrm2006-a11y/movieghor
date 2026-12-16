@@ -5,6 +5,8 @@ import android.net.Uri
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.WebSettings
+import android.webkit.CookieManager
 import android.content.pm.ActivityInfo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -115,18 +117,32 @@ fun PlayerScreen(
     }
 
     val vidriftEmbedUrl = remember(content, currentEpisode, vidriftServerEnabled) {
-        val tmdbId = content.externalTmdbId
-            ?: content.id.substringAfterLast("_").toIntOrNull()
-        if (!vidriftServerEnabled || tmdbId == null) {
+        if (!vidriftServerEnabled) {
             null
         } else {
-            val encodedTitle = Uri.encode(content.title)
-            if (content.contentType == ContentType.MOVIE) {
-                "https://embed.vidrift.net/embed/movie/$tmdbId?title=$encodedTitle"
-            } else {
-                val season = currentEpisode?.seasonNumber ?: 1
-                val episode = currentEpisode?.episodeNumber ?: 1
-                "https://embed.vidrift.net/embed/tv/$tmdbId/$season/$episode?title=$encodedTitle"
+            when (content.contentType) {
+                ContentType.MOVIE -> {
+                    val tmdbId = content.externalTmdbId
+                        ?: content.id.substringAfterLast("_").toIntOrNull()
+                    tmdbId?.let { "https://embed.vidrift.net/embed/movie/$it" }
+                }
+                ContentType.SERIES -> {
+                    val tmdbId = content.externalTmdbId
+                        ?: content.id.substringAfterLast("_").toIntOrNull()
+                    tmdbId?.let {
+                        val season = currentEpisode?.seasonNumber ?: 1
+                        val episode = currentEpisode?.episodeNumber ?: 1
+                        "https://embed.vidrift.net/embed/tv/$it/$season/$episode"
+                    }
+                }
+                ContentType.ANIME -> {
+                    val aniListId = content.externalAniListId
+                        ?: content.id.substringAfterLast("_").toIntOrNull()
+                    aniListId?.let {
+                        val episode = currentEpisode?.episodeNumber ?: 1
+                        "https://embed.vidrift.net/embed/anilist/$it/$episode"
+                    }
+                }
             }
         }
     }
@@ -239,9 +255,23 @@ fun PlayerScreen(
                                     setBackgroundColor(android.graphics.Color.BLACK)
                                     settings.javaScriptEnabled = true
                                     settings.domStorageEnabled = true
+                                    settings.databaseEnabled = true
+                                    settings.loadsImagesAutomatically = true
                                     settings.mediaPlaybackRequiresUserGesture = false
+                                    settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                                    settings.javaScriptCanOpenWindowsAutomatically = true
+                                    CookieManager.getInstance().setAcceptCookie(true)
+                                    CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                                     webChromeClient = WebChromeClient()
-                                    webViewClient = WebViewClient()
+                                    webViewClient = object : WebViewClient() {
+                                        override fun onReceivedError(
+                                            view: WebView?,
+                                            request: android.webkit.WebResourceRequest?,
+                                            error: android.webkit.WebResourceError?
+                                        ) {
+                                            super.onReceivedError(view, request, error)
+                                        }
+                                    }
                                     tag = vidriftEmbedUrl
                                     loadUrl(vidriftEmbedUrl)
                                 }
