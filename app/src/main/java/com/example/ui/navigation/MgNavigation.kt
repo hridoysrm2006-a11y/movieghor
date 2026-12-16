@@ -471,7 +471,8 @@ private fun MgBottomNavigationBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .mgGlassSurface(shape = RoundedCornerShape(26.dp), borderWidth = 1.2.dp)
+                .background(Color(0xF2161420), RoundedCornerShape(26.dp))
+                .border(1.2.dp, Color(0xFF51495F), RoundedCornerShape(26.dp))
                 .padding(horizontal = 6.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
@@ -489,7 +490,9 @@ private fun MgBottomNavigationBar(
                     Box(
                         modifier = Modifier
                             .then(
-                                if (selected) Modifier.mgGlassSurface(shape = RoundedCornerShape(50), isSelected = true)
+                                if (selected) Modifier
+                                    .background(Color(0xFF3B2635), RoundedCornerShape(50))
+                                    .border(1.dp, Color(0xFFB84A68), RoundedCornerShape(50))
                                 else Modifier
                             )
                             .padding(horizontal = 14.dp, vertical = 5.dp),
