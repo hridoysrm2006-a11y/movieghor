@@ -27,6 +27,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -57,6 +60,7 @@ import com.example.MainActivity
 import com.example.domain.model.Episode
 import com.example.domain.model.MediaContent
 import com.example.domain.model.VideoSource
+import com.example.download.DownloadRepository
 import com.example.player.MgPlayerController
 import com.example.ui.components.GlassStateCard
 import com.example.ui.components.MgAtmosphericBackground
@@ -83,6 +87,7 @@ fun PlayerScreen(
     subtitlesEnabled: Boolean,
     onSaveProgress: (Episode?, Long, Long) -> Unit,
     onToggleAutoPlayNext: (Boolean) -> Unit,
+    downloadRepository: DownloadRepository,
     onBackClick: () -> Unit
 ) {
     val context = LocalContext.current
@@ -92,6 +97,8 @@ fun PlayerScreen(
     var currentEpisode by remember(initialEpisode) { mutableStateOf(initialEpisode) }
     var isFullscreen by remember { mutableStateOf(false) }
     var autoPlayCountdown by remember { mutableStateOf<Int?>(null) }
+    var showDownloadDialog by remember { mutableStateOf(false) }
+    var downloadMessage by remember { mutableStateOf<String?>(null) }
 
     val currentIdx = remember(currentEpisode, episodeQueue) {
         if (currentEpisode == null) -1 else episodeQueue.indexOfFirst { it.id == currentEpisode!!.id }
@@ -296,6 +303,19 @@ fun PlayerScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MgTextSecondary
                             )
+                            Row(
+                                modifier = Modifier.fillMaxWidth().mgGlassSurface(shape = RoundedCornerShape(14.dp))
+                                    .clickable { showDownloadDialog = true }
+                                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Download", color = MgTextPrimary, style = MaterialTheme.typography.titleSmall)
+                                Spacer(Modifier.weight(1f))
+                                Text("Choose quality", color = MgNeonRed, style = MaterialTheme.typography.labelMedium)
+                            }
+                            downloadMessage?.let { message ->
+                                Text(message, color = MgTextSecondary, style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
 
@@ -384,5 +404,53 @@ fun PlayerScreen(
                 }
             }
         }
+    if (showDownloadDialog) {
+        val choices = remember(currentEpisode, content) {
+            val episodeSources = currentEpisode?.videoSources.orEmpty()
+            (episodeSources.ifEmpty { content.videoSources }).distinctBy { it.id }
+        }
+        AlertDialog(
+            onDismissRequest = { showDownloadDialog = false },
+            title = { Text("Download quality") },
+            text = {
+                Column {
+                    if (choices.isEmpty()) {
+                        Text("No authorized video source is available.")
+                    } else {
+                        choices.forEach { source ->
+                            Row(verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth().clickable {
+                                    try {
+                                        val downloadId = "${content.id}_${currentEpisode?.id.orEmpty()}_${source.id}"
+                                        downloadRepository.enqueue(downloadId, currentEpisode?.let { "${content.title} • E${it.episodeNumber}" } ?: content.title,
+                                            source.streamUrl, source.qualityLabel, source.requestHeaders)
+                                        downloadMessage = "Download started: ${source.qualityLabel}"
+                                    } catch (error: Exception) {
+                                        downloadMessage = error.message ?: "Unable to start download"
+                                    }
+                                    showDownloadDialog = false
+                                }.padding(vertical = 7.dp)
+                            ) {
+                                RadioButton(selected = source.isDefault, onClick = {
+                                    try {
+                                        val downloadId = "${content.id}_${currentEpisode?.id.orEmpty()}_${source.id}"
+                                        downloadRepository.enqueue(downloadId, currentEpisode?.let { "${content.title} • E${it.episodeNumber}" } ?: content.title,
+                                            source.streamUrl, source.qualityLabel, source.requestHeaders)
+                                        downloadMessage = "Download started: ${source.qualityLabel}"
+                                    } catch (error: Exception) {
+                                        downloadMessage = error.message ?: "Unable to start download"
+                                    }
+                                    showDownloadDialog = false
+                                })
+                                Text(source.qualityLabel + if (source.isDefault) " • Default" else "")
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showDownloadDialog = false }) { Text("Close") } }
+        )
+    }
+
     }
 }
