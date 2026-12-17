@@ -1,12 +1,48 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function validReactionCounts(counts) {
+      return counts.keys().hasAll(['like', 'care', 'love', 'haha', 'angry'])
+        && counts.keys().hasOnly(['like', 'care', 'love', 'haha', 'angry'])
+        && counts.like is int && counts.like >= 0
+        && counts.care is int && counts.care >= 0
+        && counts.love is int && counts.love >= 0
+        && counts.haha is int && counts.haha >= 0
+        && counts.angry is int && counts.angry >= 0;
+    }
+
     match /community_posts/{postId} {
-      allow read: if request.auth != null;
-      allow create, update, delete: if false;
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['text', 'createdAt', 'reactionCounts'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.createdAt == request.time
+        && validReactionCounts(request.resource.data.reactionCounts)
+        && request.resource.data.reactionCounts.like == 0
+        && request.resource.data.reactionCounts.care == 0
+        && request.resource.data.reactionCounts.love == 0
+        && request.resource.data.reactionCounts.haha == 0
+        && request.resource.data.reactionCounts.angry == 0;
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactionCounts'])
+        && validReactionCounts(request.resource.data.reactionCounts);
+      allow delete: if false;
+
       match /reactions/{userId} {
-        allow read: if request.auth != null && request.auth.uid == userId;
-        allow write: if false;
+        allow read: if signedIn();
+        allow create, update: if signedIn()
+          && request.auth.uid == userId
+          && request.resource.data.keys().hasOnly(['uid', 'type', 'updatedAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.type in ['like', 'care', 'love', 'haha', 'angry']
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if signedIn() && request.auth.uid == userId;
       }
     }
 
@@ -15,23 +51,23 @@ service cloud.firestore {
     }
 
     match /movieghor_titles/{titleId} {
-      allow read: if request.auth != null;
+      allow read: if signedIn();
       allow write: if false;
 
       match /reactions/{userId} {
-        allow read: if request.auth != null;
-        allow create, update: if request.auth != null
+        allow read: if signedIn();
+        allow create, update: if signedIn()
           && request.auth.uid == userId
           && request.resource.data.keys().hasOnly(['uid', 'value', 'updatedAt'])
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.value in [-1, 1]
           && request.resource.data.updatedAt == request.time;
-        allow delete: if request.auth != null && request.auth.uid == userId;
+        allow delete: if signedIn() && request.auth.uid == userId;
       }
 
       match /views/{userId} {
-        allow read: if request.auth != null;
-        allow create: if request.auth != null
+        allow read: if signedIn();
+        allow create: if signedIn()
           && request.auth.uid == userId
           && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
           && request.resource.data.uid == request.auth.uid
@@ -40,8 +76,8 @@ service cloud.firestore {
       }
 
       match /comments/{commentId} {
-        allow read: if request.auth != null;
-        allow create: if request.auth != null
+        allow read: if signedIn();
+        allow create: if signedIn()
           && request.resource.data.keys().hasOnly(['uid', 'author', 'text', 'createdAt'])
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.author is string
