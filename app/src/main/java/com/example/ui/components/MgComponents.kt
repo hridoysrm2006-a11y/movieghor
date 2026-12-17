@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
@@ -434,6 +435,18 @@ fun MgHomePosterGridCard(
                     )
                 )
         )
+
+        // Yellow premiere badge for titles released within the last three calendar days.
+        if (content.isPremiereNow) {
+            Box(
+                modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
+                    .clip(RoundedCornerShape(6.dp)).background(Color(0xFFFFD600))
+                    .padding(horizontal = 7.dp, vertical = 4.dp)
+            ) {
+                Text("PREMIERE NOW", style = MaterialTheme.typography.labelSmall,
+                    color = Color(0xFF211900), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+            }
+        }
 
         // Top-right HD badge
         Box(
