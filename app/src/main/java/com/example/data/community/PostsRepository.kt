@@ -92,7 +92,7 @@ class PostsRepository(context: Context) {
                                 var mine: String? = null
                                 reactions?.documents.orEmpty().forEach { reaction ->
                                     val type = reaction.getString("type")
-                                    if (type in allowedReactions) {
+                                    if (type != null && type in allowedReactions) {
                                         counts[type!!] = (counts[type] ?: 0L) + 1L
                                         if (reaction.id == uid) mine = type
                                     }
@@ -156,7 +156,7 @@ class PostsRepository(context: Context) {
                     counts[key] = value.toLong()
                 }
             }
-            if (oldType in allowedReactions) counts[oldType!!] = (counts[oldType] ?: 0L).minus(1).coerceAtLeast(0)
+            oldType?.let { previousType ->\n                if (previousType in allowedReactions) {\n                    counts[previousType] = (counts[previousType] ?: 0L).minus(1).coerceAtLeast(0)\n                }\n            }
             if (nextType != null) counts[nextType] = (counts[nextType] ?: 0L) + 1L
 
             transaction.update(postRef, "reactionCounts", counts)
