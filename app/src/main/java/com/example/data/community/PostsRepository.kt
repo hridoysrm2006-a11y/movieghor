@@ -31,6 +31,7 @@ class PostsRepository(context: Context) {
     fun observePosts(): Flow<List<CommunityPost>> = callbackFlow {
         if (!configured || db == null || auth == null) { trySend(emptyList()); close(); return@callbackFlow }
         var listener: com.google.firebase.firestore.ListenerRegistration? = null
+        val selectedReactions = java.util.concurrent.ConcurrentHashMap<String, String>()
         try {
             val uid = ensureUser()
             listener = db.collection("community_posts")
@@ -43,14 +44,14 @@ class PostsRepository(context: Context) {
                                 (k as? String)?.let { it to ((v as? Number)?.toLong() ?: 0L) }
                             }?.toMap().orEmpty()
                             CommunityPost(doc.id, doc.getString("text") ?: "",
-                                doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L, counts)
+                                doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L, counts, selectedReactions[doc.id])
                         }
                         trySend(posts)
                         posts.forEach { post ->
                             db.collection("community_posts").document(post.id).collection("reactions").document(uid).get()
                                 .addOnSuccessListener { reactionDoc ->
-                                    val selected = reactionDoc.getString("type")
-                                    trySend(posts.map { if (it.id == post.id) it.copy(myReaction = selected) else it })
+                                    reactionDoc.getString("type")?.let { selectedReactions[post.id] = it }
+                                    trySend(posts.map { it.copy(myReaction = selectedReactions[it.id]) })
                                 }
                         }
                     }
