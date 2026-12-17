@@ -152,7 +152,7 @@ fun HomeScreen(
                                 addAll(data.latestAnime.take(6))
                                 addAll(data.popularMovies.take(3))
                                 addAll(data.latestMovies.take(3))
-                            }.distinctBy { it.id }.take(12)
+                            }.distinctBy { it.id }.sortedByDescending { it.isPremiereNow }.take(12)
                         }
                         HomeTopCategory.MOVIES -> {
                             (data.trendingMovies + data.popularMovies + data.latestMovies)
