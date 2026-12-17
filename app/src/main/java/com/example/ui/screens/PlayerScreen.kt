@@ -68,6 +68,7 @@ import com.example.domain.model.ContentType
 import com.example.domain.model.Episode
 import com.example.domain.model.MediaContent
 import com.example.domain.model.VideoSource
+import com.example.data.community.CommunityRepository
 import com.example.download.DownloadRepository
 import com.example.player.MgPlayerController
 import com.example.ui.components.GlassStateCard
@@ -97,6 +98,7 @@ fun PlayerScreen(
     onSaveProgress: (Episode?, Long, Long) -> Unit,
     onToggleAutoPlayNext: (Boolean) -> Unit,
     downloadRepository: DownloadRepository,
+    communityRepository: CommunityRepository,
     onBackClick: () -> Unit
 ) {
     val context = LocalContext.current
@@ -378,6 +380,13 @@ fun PlayerScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+                    item {
+                        MovieCommunitySection(
+                            contentId = content.id,
+                            repository = communityRepository
+                        )
+                    }
+
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
