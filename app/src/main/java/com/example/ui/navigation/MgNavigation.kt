@@ -19,18 +19,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.Whatshot
 import androidx.compose.material3.Icon
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -69,6 +76,7 @@ import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.MovieDetailScreen
 import com.example.ui.screens.MyListScreen
 import com.example.ui.screens.NotificationsScreen
+import com.example.ui.screens.PostsScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SeriesAnimeDetailScreen
@@ -87,6 +95,7 @@ import com.example.ui.viewmodel.DetailViewModel
 import com.example.ui.viewmodel.HomeViewModel
 import com.example.ui.viewmodel.MgViewModelFactory
 import com.example.ui.viewmodel.SearchViewModel
+import com.example.data.community.PostsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -104,6 +113,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object NotificationsRoute
 @Serializable data object SettingsRoute
 @Serializable data object DownloadsRoute
+@Serializable data object PostsRoute
 
 @Serializable
 data class MovieDetailRoute(
@@ -157,7 +167,8 @@ fun MgStreamingAppShell(container: AppContainer) {
         listOf(
             BottomNavTab("Home", HomeRoute, Icons.Filled.Home, Icons.Outlined.Home, "nav_home"),
             BottomNavTab("Saved", MyListRoute, Icons.Filled.Bookmark, Icons.Outlined.BookmarkBorder, "nav_mylist"),
-            BottomNavTab("Downloads", DownloadsRoute, Icons.Filled.Download, Icons.Outlined.Download, "nav_downloads")
+            BottomNavTab("Downloads", DownloadsRoute, Icons.Filled.Download, Icons.Outlined.Download, "nav_downloads"),
+            BottomNavTab("Posts", PostsRoute, Icons.Filled.Forum, Icons.Outlined.Forum, "nav_posts")
         )
     }
 
@@ -166,7 +177,8 @@ fun MgStreamingAppShell(container: AppContainer) {
             dest.hasRoute(MoviesRoute::class) ||
             dest.hasRoute(SeriesRoute::class) ||
             dest.hasRoute(AnimeRoute::class) ||
-            dest.hasRoute(MyListRoute::class)
+            dest.hasRoute(MyListRoute::class) ||
+            dest.hasRoute(PostsRoute::class)
     } ?: true
 
     fun navigateToContentDetail(content: MediaContent) {
@@ -219,13 +231,15 @@ fun MgStreamingAppShell(container: AppContainer) {
                             is HomeRoute -> currentDest?.hasRoute(HomeRoute::class) == true
                             is MyListRoute -> currentDest?.hasRoute(MyListRoute::class) == true
                             is DownloadsRoute -> currentDest?.hasRoute(DownloadsRoute::class) == true
+                            is PostsRoute -> currentDest?.hasRoute(PostsRoute::class) == true
                             else -> false
                         }
                     },
                     onTabClick = { tab -> switchBottomTab(tab.route) }
                 )
             }
-        }
+        },
+        floatingActionButton = { SupportFloatingButton() }
     ) { innerPadding ->
         NavHost(
             navController = navController,
@@ -300,6 +314,8 @@ fun MgStreamingAppShell(container: AppContainer) {
             }
 
             composable<DownloadsRoute> { DownloadsScreen(repository = container.downloads) }
+
+            composable<PostsRoute> { PostsScreen(repository = container.postsRepository) }
 
             composable<SearchRoute> {
                 val searchVm: SearchViewModel = viewModel(
@@ -516,6 +532,27 @@ private fun MgBottomNavigationBar(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SupportFloatingButton() {
+    val context = LocalContext.current
+    FloatingActionButton(
+        onClick = {
+            val intent = Intent(Intent.ACTION_SENDTO).apply {
+                data = Uri.parse("mailto:hridoysrm2006@gmail.com?subject=MovieGhor%20Support")
+            }
+            runCatching { context.startActivity(intent) }
+        },
+        containerColor = Color(0xFF342B42),
+        contentColor = Color.White
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp)) {
+            Icon(Icons.Default.SupportAgent, contentDescription = "Support")
+            Spacer(Modifier.size(6.dp))
+            Text("Support", fontWeight = FontWeight.SemiBold)
         }
     }
 }
