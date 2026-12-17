@@ -38,3 +38,17 @@ The generated APK is a debug build signed with a temporary debug key. It is inte
 Keys placed in an Android APK can be extracted by anyone who receives the APK. Do not embed a long-lived production secret in a distributed app. For a public release, put privileged provider credentials behind a server-side proxy and restrict any client-side keys with provider-side controls.
 
 Keep `.env`, signing keys, `google-services.json`, local Gradle settings and build outputs out of version control.
+
+## Firebase Community setup (required for live likes, dislikes, views and comments)
+
+1. Create or open a Firebase project at https://console.firebase.google.com/.
+2. Add an Android app with package name `com.mg.streaming`.
+3. Download `google-services.json` and place it in the repository's `app/` directory (next to `app/build.gradle.kts`).
+4. In Firebase Authentication, enable **Anonymous** sign-in.
+5. Create a **Cloud Firestore** database.
+6. Open Firestore Rules and publish the rules from this repository's `firestore.rules` file.
+7. Rebuild the APK. The app creates a stable anonymous Firebase user per installation; users do not need to register.
+
+Community counts are calculated from individual reaction and view documents. A device can react once per title and change its reaction; its first view is counted once per anonymous installation. Comments are limited to 500 characters and the app displays the latest 50 comments.
+
+Without `app/google-services.json`, the Community panel remains safely disabled and explains that Firebase setup is required.
