@@ -154,7 +154,8 @@ class CommunityRepository(context: Context) {
         require(clean.isNotEmpty()) { "Write a comment first." }
         require(clean.length <= 500) { "Comments can be up to 500 characters." }
         val uid = userId()
-        val author = "MovieghorUser-${uid.takeLast(4).uppercase()}"
+        val suffix = kotlin.math.abs(uid.hashCode().toLong() % 10_000).toString().padStart(4, '0')
+        val author = "MovieghorUser-$suffix"
         titleRef(contentId).collection("comments").add(
             mapOf(
                 "uid" to uid,
