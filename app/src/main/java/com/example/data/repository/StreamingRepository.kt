@@ -931,7 +931,7 @@ class StreamingRepository(
         origin = origin.name,
         externalTmdbId = externalTmdbId,
         externalAniListId = externalAniListId,
-        releaseDate = releaseDate,
+        
         seasonsCount = seasonsCount,
         episodesCount = episodesCount,
         sectionTag = tag
@@ -986,7 +986,6 @@ class StreamingRepository(
         backdropUrl = backdropUrl,
         rating = rating,
         releaseYear = releaseYear,
-        releaseDate = releaseDate,
         runtimeMinutes = null,
         genres = genresCsv.split(",").filter { it.isNotBlank() },
         contentType = ContentType.valueOf(contentType),
