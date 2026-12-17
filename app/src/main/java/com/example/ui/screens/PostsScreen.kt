@@ -100,7 +100,7 @@ fun PostsScreen(repository: PostsRepository) {
         text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(value = draft, onValueChange = { if (it.length <= 1000) draft = it },
                 modifier = Modifier.fillMaxWidth(), minLines = 4, maxLines = 7, placeholder = { Text("What's on your mind?") })
-            Text("Posts are automatically checked for community safety.", style = MaterialTheme.typography.bodySmall)
+            Text("Please keep posts respectful and suitable for everyone.", style = MaterialTheme.typography.bodySmall)
         } },
         confirmButton = { TextButton(enabled = draft.isNotBlank() && !sending, onClick = {
             sending = true
