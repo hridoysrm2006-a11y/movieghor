@@ -239,7 +239,7 @@ fun MgStreamingAppShell(container: AppContainer) {
                 )
             }
         },
-        floatingActionButton = { SupportFloatingButton() }
+        floatingActionButton = { if (showBottomBar) SupportFloatingButton() }
     ) { innerPadding ->
         NavHost(
             navController = navController,
