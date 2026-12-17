@@ -401,6 +401,7 @@ fun MgStreamingAppShell(container: AppContainer) {
                             accountViewModel.updateSettings { it.copy(autoPlayNextEpisode = enabled) }
                         },
                         downloadRepository = container.downloads,
+                        communityRepository = container.communityRepository,
                         onBackClick = { navController.popBackStack() }
                     )
                 }
