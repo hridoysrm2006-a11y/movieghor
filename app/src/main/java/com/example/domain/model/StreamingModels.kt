@@ -28,6 +28,7 @@ data class MediaContent(
     val backdropUrl: String?,
     val rating: Double,
     val releaseYear: Int?,
+    val releaseDate: String? = null,
     val runtimeMinutes: Int?,
     val genres: List<String>,
     val contentType: ContentType,
@@ -40,7 +41,15 @@ data class MediaContent(
     val status: String? = null,
     val trailerUrl: String? = null,
     val videoSources: List<VideoSource> = emptyList()
-)
+) {
+    /** True for the release date and the following two calendar days. */
+    val isPremiereNow: Boolean
+        get() {
+            val date = runCatching { java.time.LocalDate.parse(releaseDate?.take(10)) }.getOrNull() ?: return false
+            val today = java.time.LocalDate.now()
+            return !date.isAfter(today) && !date.isBefore(today.minusDays(2))
+        }
+}
 
 data class Season(
     val id: String,
