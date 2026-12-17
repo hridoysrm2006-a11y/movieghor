@@ -12,6 +12,7 @@ data class CachedContentEntity(
     val backdropUrl: String?,
     val rating: Double,
     val releaseYear: Int?,
+    val releaseDate: String? = null,
     val runtimeMinutes: Int?,
     val genresCsv: String,
     val contentType: String,
