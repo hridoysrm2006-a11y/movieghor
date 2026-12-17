@@ -130,6 +130,42 @@ fun SearchScreen(
                 )
             }
 
+            // Live title autocomplete suggestions
+            if (uiState.showSuggestions && uiState.query.trim().length >= 2 && !uiState.isSearching && uiState.results.isNotEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .mgGlassSurface(shape = RoundedCornerShape(16.dp))
+                        .padding(vertical = 6.dp)
+                ) {
+                    uiState.results.take(6).forEach { suggestion ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { viewModel.applySuggestion(suggestion.title) }
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Search, contentDescription = null, tint = MgTextSecondary)
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = suggestion.title,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MgTextPrimary
+                                )
+                                Text(
+                                    text = suggestion.contentType.label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MgTextMuted
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // Content Type Filter Chips
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp),
@@ -186,7 +222,7 @@ fun SearchScreen(
                         message = "Try another title, switch content type, or clear genre filters."
                     )
                 }
-                uiState.hasSearched -> {
+                uiState.hasSearched && !uiState.showSuggestions -> {
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(minSize = 112.dp),
                         contentPadding = PaddingValues(16.dp),
