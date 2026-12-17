@@ -58,7 +58,8 @@ class CommunityRepository(context: Context) {
             return@callbackFlow
         }
 
-        var statsListener: ListenerRegistration? = null
+        var reactionsListener: ListenerRegistration? = null
+        var viewsListener: ListenerRegistration? = null
         var commentsListener: ListenerRegistration? = null
         var latestStats = CommunitySnapshot(loading = true)
         var latestComments: List<CommunityComment> = emptyList()
@@ -72,7 +73,6 @@ class CommunityRepository(context: Context) {
                 val viewed = tx.get(viewRef)
                 if (!viewed.exists()) {
                     tx.set(viewRef, mapOf("uid" to uid, "createdAt" to FieldValue.serverTimestamp()))
-                    tx.set(title, mapOf("views" to FieldValue.increment(1)), SetOptions.merge())
                 }
                 null
             }.await()
@@ -81,16 +81,26 @@ class CommunityRepository(context: Context) {
             latestStats = latestStats.copy(myReaction = reaction, loading = false)
             trySend(latestStats)
 
-            statsListener = title.addSnapshotListener { snapshot, error ->
+            reactionsListener = title.collection("reactions").addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    trySend(latestStats.copy(error = error.localizedMessage ?: "Could not load stats"))
+                    trySend(latestStats.copy(error = error.localizedMessage ?: "Could not load reactions"))
                 } else {
+                    val docs = snapshot?.documents.orEmpty()
                     latestStats = latestStats.copy(
-                        likes = snapshot?.getLong("likes") ?: 0L,
-                        dislikes = snapshot?.getLong("dislikes") ?: 0L,
-                        views = snapshot?.getLong("views") ?: 0L,
+                        likes = docs.count { it.getLong("value") == 1L }.toLong(),
+                        dislikes = docs.count { it.getLong("value") == -1L }.toLong(),
+                        myReaction = docs.firstOrNull { it.id == uid }?.getLong("value")?.toInt() ?: 0,
                         loading = false
                     )
+                    trySend(latestStats.copy(comments = latestComments))
+                }
+            }
+
+            viewsListener = title.collection("views").addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    trySend(latestStats.copy(error = error.localizedMessage ?: "Could not load views"))
+                } else {
+                    latestStats = latestStats.copy(views = snapshot?.size()?.toLong() ?: 0L, loading = false)
                     trySend(latestStats.copy(comments = latestComments))
                 }
             }
@@ -118,7 +128,8 @@ class CommunityRepository(context: Context) {
         }
 
         awaitClose {
-            statsListener?.remove()
+            reactionsListener?.remove()
+            viewsListener?.remove()
             commentsListener?.remove()
         }
     }
@@ -131,10 +142,6 @@ class CommunityRepository(context: Context) {
         firestore!!.runTransaction { tx ->
             val old = tx.get(reactionRef).getLong("value")?.toInt() ?: 0
             if (old != reaction) {
-                if (old == 1) tx.update(title, "likes", FieldValue.increment(-1))
-                if (old == -1) tx.update(title, "dislikes", FieldValue.increment(-1))
-                if (reaction == 1) tx.set(title, mapOf("likes" to FieldValue.increment(1)), SetOptions.merge())
-                if (reaction == -1) tx.set(title, mapOf("dislikes" to FieldValue.increment(1)), SetOptions.merge())
                 if (reaction == 0) tx.delete(reactionRef)
                 else tx.set(reactionRef, mapOf("uid" to uid, "value" to reaction, "updatedAt" to FieldValue.serverTimestamp()))
             }
