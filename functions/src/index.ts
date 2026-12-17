@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { defineSecret } from "firebase-functions/params";
@@ -10,7 +10,7 @@ const geminiApiKey = defineSecret("GEMINI_API_KEY");
 const REGION = "us-central1";
 const REACTIONS = ["like", "care", "love", "haha", "angry"] as const;
 
-function ipHash(ip: string): string { return createHash("sha256").update(ip).digest("hex"); }
+function ipHash(ip: string, secret: string): string { return createHmac("sha256", secret).update(ip).digest("hex"); }
 
 async function moderatePost(text: string, apiKey: string): Promise<{ allowed: boolean; reason: string }> {
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
@@ -30,6 +30,7 @@ async function moderatePost(text: string, apiKey: string): Promise<{ allowed: bo
   });
   if (!response.ok) throw new HttpsError("unavailable", "Safety check is temporarily unavailable. Please try again.");
   const data = await response.json() as any;
+  if (data.promptFeedback?.blockReason) return { allowed: false, reason: "Gemini safety filter blocked this content" };
   const raw = data.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!raw) throw new HttpsError("unavailable", "Safety check did not return a result.");
   try { const parsed = JSON.parse(raw); return { allowed: parsed.allowed === true, reason: String(parsed.reason ?? "Community guidelines") }; }
@@ -40,7 +41,7 @@ export const createAnonymousPost = onCall({ region: REGION, secrets: [geminiApiK
   if (!request.auth) throw new HttpsError("unauthenticated", "Anonymous sign-in required.");
   const text = typeof request.data?.text === "string" ? request.data.text.trim() : "";
   if (!text || text.length > 1000) throw new HttpsError("invalid-argument", "Post must be between 1 and 1000 characters.");
-  const hash = ipHash(request.rawRequest.ip ?? "unknown");
+  const hash = ipHash(request.rawRequest.ip ?? "unknown", geminiApiKey.value());
   const restrictionRef = db.collection("community_ip_restrictions").doc(hash);
   const restriction = await restrictionRef.get();
   const blockedUntil = restriction.get("blockedUntil")?.toDate?.() as Date | undefined;
