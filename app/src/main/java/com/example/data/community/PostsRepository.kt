@@ -156,7 +156,11 @@ class PostsRepository(context: Context) {
                     counts[key] = value.toLong()
                 }
             }
-            oldType?.let { previousType ->\n                if (previousType in allowedReactions) {\n                    counts[previousType] = (counts[previousType] ?: 0L).minus(1).coerceAtLeast(0)\n                }\n            }
+            oldType?.let { previousType ->
+                if (previousType in allowedReactions) {
+                    counts[previousType] = (counts[previousType] ?: 0L).minus(1).coerceAtLeast(0)
+                }
+            }
             if (nextType != null) counts[nextType] = (counts[nextType] ?: 0L) + 1L
 
             transaction.update(postRef, "reactionCounts", counts)
