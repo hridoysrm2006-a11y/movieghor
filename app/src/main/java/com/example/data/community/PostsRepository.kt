@@ -50,7 +50,7 @@ class PostsRepository(context: Context) {
                         posts.forEach { post ->
                             db.collection("community_posts").document(post.id).collection("reactions").document(uid).get()
                                 .addOnSuccessListener { reactionDoc ->
-                                    reactionDoc.getString("type")?.let { selectedReactions[post.id] = it }
+                                    reactionDoc.getString("type")?.let { selectedReactions[post.id] = it } ?: selectedReactions.remove(post.id)
                                     trySend(posts.map { it.copy(myReaction = selectedReactions[it.id]) })
                                 }
                         }
