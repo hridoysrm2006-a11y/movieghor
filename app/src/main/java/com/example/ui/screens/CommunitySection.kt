@@ -41,7 +41,6 @@ import com.example.ui.theme.MgNeonRed
 import com.example.ui.theme.MgTextPrimary
 import com.example.ui.theme.MgTextSecondary
 import kotlinx.coroutines.launch
-import java.text.NumberFormat
 import java.util.Locale
 
 @Composable
@@ -182,5 +181,8 @@ private fun ReactionAction(
     }
 }
 
-private fun formatCount(value: Long): String =
-    NumberFormat.getCompactNumberInstance(Locale.US, NumberFormat.Style.SHORT).format(value)
+private fun formatCount(value: Long): String = when {
+    value >= 1_000_000 -> String.format(Locale.US, "%.1fM", value / 1_000_000.0)
+    value >= 1_000 -> String.format(Locale.US, "%.1fK", value / 1_000.0)
+    else -> value.toString()
+}
