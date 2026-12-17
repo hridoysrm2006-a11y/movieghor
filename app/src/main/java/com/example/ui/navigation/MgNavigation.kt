@@ -23,7 +23,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material.icons.filled.Forum
-import androidx.compose.material.icons.filled.SupportAgent
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LiveTv
@@ -550,7 +550,7 @@ private fun SupportFloatingButton() {
         contentColor = Color.White
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp)) {
-            Icon(Icons.Default.SupportAgent, contentDescription = "Support")
+            Icon(Icons.Default.Email, contentDescription = "Support")
             Spacer(Modifier.size(6.dp))
             Text("Support", fontWeight = FontWeight.SemiBold)
         }
