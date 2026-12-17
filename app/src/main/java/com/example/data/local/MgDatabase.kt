@@ -13,7 +13,7 @@ import androidx.room.RoomDatabase
         RecentSearchEntity::class,
         LocalNotificationEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class MgDatabase : RoomDatabase() {
