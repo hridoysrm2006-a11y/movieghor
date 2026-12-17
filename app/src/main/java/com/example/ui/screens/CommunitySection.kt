@@ -85,9 +85,10 @@ fun MovieCommunitySection(
                     selected = state.myReaction == 1,
                     onClick = {
                         scope.launch {
-                            runCatching { repository.setReaction(contentId, if (state.myReaction == 1) 0 else 1) }
+                            val next = if (state.myReaction == 1) 0 else 1
+                            runCatching { repository.setReaction(contentId, next) }
+                                .onSuccess { stateHolder.value = stateHolder.value.copy(myReaction = next); actionError = null }
                                 .onFailure { actionError = it.localizedMessage ?: "Like failed" }
-                            stateHolder.value = stateHolder.value.copy(myReaction = if (state.myReaction == 1) 0 else 1)
                         }
                     }
                 )
@@ -99,8 +100,8 @@ fun MovieCommunitySection(
                         scope.launch {
                             val next = if (state.myReaction == -1) 0 else -1
                             runCatching { repository.setReaction(contentId, next) }
+                                .onSuccess { stateHolder.value = stateHolder.value.copy(myReaction = next); actionError = null }
                                 .onFailure { actionError = it.localizedMessage ?: "Dislike failed" }
-                            stateHolder.value = stateHolder.value.copy(myReaction = next)
                         }
                     }
                 )
