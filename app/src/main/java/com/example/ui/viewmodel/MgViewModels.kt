@@ -149,6 +149,7 @@ data class SearchUiState(
     val results: List<MediaContent> = emptyList(),
     val isSearching: Boolean = false,
     val hasSearched: Boolean = false,
+    val showSuggestions: Boolean = false,
     val errorMessage: String? = null
 )
 
@@ -175,8 +176,17 @@ class SearchViewModel(private val container: AppContainer) : ViewModel() {
     )
 
     fun onQueryChange(newQuery: String) {
-        _uiState.update { it.copy(query = newQuery) }
-        scheduleSearch()
+        _uiState.update {
+            it.copy(
+                query = newQuery,
+                results = emptyList(),
+                isSearching = false,
+                hasSearched = false,
+                showSuggestions = newQuery.trim().length >= 2,
+                errorMessage = null
+            )
+        }
+        if (newQuery.trim().length >= 2) scheduleSearch() else searchJob?.cancel()
     }
 
     fun selectType(type: ContentType?) {
@@ -191,7 +201,7 @@ class SearchViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun applySuggestion(text: String) {
-        _uiState.update { it.copy(query = text) }
+        _uiState.update { it.copy(query = text, showSuggestions = false) }
         executeSearchNow()
     }
 
@@ -213,12 +223,13 @@ class SearchViewModel(private val container: AppContainer) : ViewModel() {
 
     fun executeSearchNow() {
         searchJob?.cancel()
+        _uiState.update { it.copy(showSuggestions = false) }
         searchJob = viewModelScope.launch { executeSearch() }
     }
 
     private suspend fun executeSearch() {
         val state = _uiState.value
-        if (state.query.isBlank() && state.selectedGenre == null && state.selectedType == null) {
+        if (state.query.trim().length < 2 && state.selectedGenre == null && state.selectedType == null) {
             _uiState.update { it.copy(results = emptyList(), isSearching = false, hasSearched = false) }
             return
         }
