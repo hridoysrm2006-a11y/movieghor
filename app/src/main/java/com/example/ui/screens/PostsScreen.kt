@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -22,7 +23,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.weight
 import com.example.data.community.CommunityPost
 import com.example.data.community.PostsRepository
 import kotlinx.coroutines.launch
@@ -81,7 +82,7 @@ fun PostsScreen(repository: PostsRepository) {
             Spacer(Modifier.size(12.dp))
             if (loading) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally), color = Color(0xFFFF5577))
             else if (posts.isEmpty()) Text("No posts yet. Be the first to post!", color = Color(0xFFAAA4B6), modifier = Modifier.padding(20.dp))
-            else LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
+            else LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f)) {
                 items(posts, key = { it.id }) { post ->
                     PostCard(post) { type ->
                         scope.launch { runCatching { repository.react(post.id, type) }
@@ -91,8 +92,6 @@ fun PostsScreen(repository: PostsRepository) {
             }
             error?.let { Text(it, color = Color(0xFFFF8A8A), style = MaterialTheme.typography.bodySmall) }
         }
-        FloatingActionButton(onClick = { showComposer = true }, modifier = Modifier.align(Alignment.BottomEnd).padding(18.dp),
-            containerColor = Color(0xFFFF5577), contentColor = Color.White) { Icon(Icons.Default.Add, "Create post") }
     }
 
     if (showComposer) AlertDialog(
@@ -116,6 +115,7 @@ fun PostsScreen(repository: PostsRepository) {
     )
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PostCard(post: CommunityPost, onReact: (String?) -> Unit) {
     var reactionMenu by remember(post.id) { mutableStateOf(false) }
