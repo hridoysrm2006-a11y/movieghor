@@ -137,8 +137,8 @@ object CinePulseJsonMapper {
             ?.map { it.trim() }
             ?.filter { it.isNotBlank() }
             .orEmpty()
-        val year = firstString(detail, "releaseDate", "release_date", "releaseYear", "year")
-            ?.take(4)?.toIntOrNull()
+        val rawReleaseDate = firstString(detail, "releaseDate", "release_date", "releaseYear", "year")
+        val year = rawReleaseDate?.take(4)?.toIntOrNull()
         val overview = firstString(detail, "storyline", "overview", "description", "desc", "synopsis").orEmpty()
         val rating = firstNumber(detail, "rating", "score")
             ?: detail.optJSONObject("communityScore")
@@ -257,6 +257,7 @@ object CinePulseJsonMapper {
             backdropUrl = backdrop,
             rating = rating,
             releaseYear = year,
+            releaseDate = rawReleaseDate?.take(10),
             runtimeMinutes = null,
             genres = genres,
             contentType = forcedType,
@@ -335,14 +336,15 @@ object CinePulseJsonMapper {
             ?: poster
         val overview = firstString(o, "overview", "description", "desc", "plot", "content", "synopsis") ?: ""
         val rating = firstNumber(o, "rating", "score", "voteAverage", "vote_average", "rate") ?: 0.0
-        val year = firstString(o, "year", "releaseYear", "release_year", "releaseDate", "release_date", "firstAirDate")?.take(4)?.toIntOrNull()
+        val rawReleaseDate = firstString(o, "releaseDate", "release_date", "firstAirDate", "year", "releaseYear", "release_year")
+        val year = rawReleaseDate?.take(4)?.toIntOrNull()
         val episodes = firstNumber(o, "episodes", "episodeCount", "episode_count", "totalEpisodes")?.toInt()
 
         return MediaContent(
             id = "cinepulse_$id", title = title, overview = overview,
             posterUrl = poster?.takeIf { it.startsWith("http", true) },
             backdropUrl = backdrop?.takeIf { it.startsWith("http", true) },
-            rating = rating, releaseYear = year, runtimeMinutes = firstNumber(o, "runtime", "duration")?.toInt(),
+            rating = rating, releaseYear = year, releaseDate = rawReleaseDate?.take(10), runtimeMinutes = firstNumber(o, "runtime", "duration")?.toInt(),
             genres = genres, contentType = type, origin = DataSourceOrigin.CINEPULSE,
             episodesCount = episodes, status = firstString(o, "status")
         )
