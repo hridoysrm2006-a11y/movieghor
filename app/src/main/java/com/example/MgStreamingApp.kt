@@ -1,6 +1,7 @@
 package com.example
 
 import android.app.Application
+import com.example.data.community.CommunityRepository
 import com.example.data.local.MgDatabase
 import com.example.data.local.PreferencesManager
 import com.example.data.remote.ApiConfig
@@ -74,6 +75,7 @@ class AppContainer(application: Application) {
 
 
     val downloads: DownloadRepository = DownloadRepository(application)
+    val communityRepository: CommunityRepository = CommunityRepository(application)
     val database: MgDatabase = MgDatabase.getInstance(application)
     val preferencesManager: PreferencesManager = PreferencesManager(application)
 
