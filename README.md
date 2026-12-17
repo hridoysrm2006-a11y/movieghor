@@ -39,7 +39,7 @@ Keys placed in an Android APK can be extracted by anyone who receives the APK. D
 
 Keep `.env`, signing keys, `google-services.json`, local Gradle settings and build outputs out of version control.
 
-## Firebase Community setup (required for live likes, dislikes, views and comments)
+## Firebase Community setup (including anonymous Posts without Cloud Functions)
 
 1. Create or open a Firebase project at https://console.firebase.google.com/.
 2. Add an Android app with package name `com.mg.streaming`.
@@ -49,6 +49,6 @@ Keep `.env`, signing keys, `google-services.json`, local Gradle settings and bui
 6. Open Firestore Rules and publish the rules from this repository's `firestore.rules` file.
 7. Rebuild the APK. The app creates a stable anonymous Firebase user per installation; users do not need to register.
 
-Community counts are calculated from individual reaction and view documents. A device can react once per title and change its reaction; its first view is counted once per anonymous installation. Comments are limited to 500 characters and the app displays the latest 50 comments.
+Community counts are calculated from individual reaction and view documents. A device can react once per title and change its reaction; its first view is counted once per anonymous installation. Comments are limited to 500 characters and the app displays the latest 50 comments.\n\nThe Posts feature uses Cloud Firestore directly: anonymous users can publish text posts, and each user can select Like, Care, Love, Haha or Angry on a post. Reaction totals are calculated from reaction documents. No Firebase Cloud Functions, Gemini API key, Gemini moderation or IP-blocking service is required. Enable Anonymous Authentication and publish the repository Firestore rules before using Posts. Because posts are not AI-moderated, users should report or avoid unsuitable content; Firestore rules enforce authentication and basic post-length limits.
 
 Without `app/google-services.json`, the Community panel remains safely disabled and explains that Firebase setup is required.
