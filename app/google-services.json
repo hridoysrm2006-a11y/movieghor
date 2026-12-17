@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "32928949280",
+    "project_id": "streaming-5a058",
+    "storage_bucket": "streaming-5a058.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:32928949280:android:f9d2c9ff6dcd38a2d94845",
+        "android_client_info": {
+          "package_name": "com.mg.streaming"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCfWCxlo6yGLJK5UBsZAXbLXLD2Cfnna3w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
