@@ -29,6 +29,7 @@ data class AniListMedia(
     val bannerImage: String? = null,
     val averageScore: Int? = null,
     val seasonYear: Int? = null,
+    val startDate: AniListFuzzyDate? = null,
     val duration: Int? = null,
     val episodes: Int? = null,
     val status: String? = null,
@@ -37,6 +38,8 @@ data class AniListMedia(
     val relations: AniListRelations? = null,
     val recommendations: AniListRecommendations? = null
 )
+
+data class AniListFuzzyDate(val year: Int? = null, val month: Int? = null, val day: Int? = null)
 
 data class AniListTitle(
     val romaji: String? = null,
@@ -96,6 +99,7 @@ object AniListQueries {
               bannerImage
               averageScore
               seasonYear
+              startDate { year month day }
               duration
               episodes
               status
@@ -115,6 +119,7 @@ object AniListQueries {
             bannerImage
             averageScore
             seasonYear
+            startDate { year month day }
             duration
             episodes
             status
