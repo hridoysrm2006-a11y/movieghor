@@ -167,7 +167,7 @@ fun HomeScreen(
                         HomeTopCategory.MORE -> {
                             (data.recommended + data.trendingMovies).distinctBy { it.id }
                         }
-                    }
+                    }.sortedByDescending { it.isPremiereNow }
 
                     if (primaryGridItems.isEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
@@ -247,7 +247,7 @@ fun HomeScreen(
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             ContentPosterRow(
                                 title = "Trending Movies",
-                                items = data.trendingMovies,
+                                items = data.trendingMovies.sortedByDescending { it.isPremiereNow },
                                 onItemClick = onOpenContent,
                                 onSeeAllClick = { onSeeAllCategory(ContentType.MOVIE) }
                             )
@@ -258,7 +258,7 @@ fun HomeScreen(
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             ContentPosterRow(
                                 title = "Popular Movies",
-                                items = data.popularMovies,
+                                items = data.popularMovies.sortedByDescending { it.isPremiereNow },
                                 onItemClick = onOpenContent,
                                 onSeeAllClick = { onSeeAllCategory(ContentType.MOVIE) }
                             )
@@ -269,7 +269,7 @@ fun HomeScreen(
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             ContentPosterRow(
                                 title = "Latest Movies",
-                                items = data.latestMovies,
+                                items = data.latestMovies.sortedByDescending { it.isPremiereNow },
                                 onItemClick = onOpenContent,
                                 onSeeAllClick = { onSeeAllCategory(ContentType.MOVIE) }
                             )
@@ -280,7 +280,7 @@ fun HomeScreen(
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             ContentPosterRow(
                                 title = "Popular Series",
-                                items = data.popularSeries,
+                                items = data.popularSeries.sortedByDescending { it.isPremiereNow },
                                 onItemClick = onOpenContent,
                                 onSeeAllClick = { onSeeAllCategory(ContentType.SERIES) }
                             )
@@ -291,7 +291,7 @@ fun HomeScreen(
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             ContentPosterRow(
                                 title = "Latest Anime",
-                                items = data.latestAnime,
+                                items = data.latestAnime.sortedByDescending { it.isPremiereNow },
                                 onItemClick = onOpenContent,
                                 onSeeAllClick = { onSeeAllCategory(ContentType.ANIME) }
                             )
